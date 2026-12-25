@@ -31,6 +31,8 @@ const FRIENDLY_CODE_MESSAGES = {
   PRODUCT_NOT_FOUND: 'Không tìm thấy sản phẩm hoặc lô hàng trên hệ thống ARTE.',
   AUTHENTICATION_FAILED: 'Không thể xác thực với hệ thống ARTE. Vui lòng liên hệ quản trị viên.',
   SESSION_EXPIRED: 'Phiên kết nối ARTE đã hết hạn. Vui lòng thử lại.',
+  UPSTREAM_MAINTENANCE:
+    'Hệ thống tra tồn của ARTE đang bảo trì nên chưa tra được, không phải hết hàng. Vui lòng thử lại sau.',
   UPSTREAM_ENDPOINT_MISSING:
     'Hệ thống ARTE tạm thời thay đổi giao diện tra cứu, vui lòng liên hệ kỹ thuật.',
   UPSTREAM_TOKEN_MISSING: 'Không thể lấy token bảo mật từ ARTE. Vui lòng thử lại sau.',
