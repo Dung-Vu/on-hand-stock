@@ -39,6 +39,10 @@ const FIXTURE_ACCOUNT_HOME_PAGE = `
 </html>
 `;
 
+const CODE_INPUT = '<input wire:model.live="code" type="text" name="code" />';
+const FIXTURE_MAINTENANCE =
+  '<p role="status">Service temporarily unavailable due to planned maintenance</p>';
+
 // Protected stock page with multiple components and Livewire script tag
 const FIXTURE_STOCK_PAGE_INITIAL = `
 <!DOCTYPE html>
@@ -70,7 +74,7 @@ const FIXTURE_STOCK_PAGE_INITIAL = `
   <div wire:id="comp-stock-form"
        wire:name="${STOCK_FORM_WIRE_NAME}"
        wire:snapshot="{&quot;data&quot;:{&quot;code&quot;:&quot;&quot;,&quot;batch&quot;:&quot;&quot;,&quot;amount&quot;:null},&quot;memo&quot;:{&quot;id&quot;:&quot;comp-stock-form&quot;,&quot;name&quot;:&quot;${STOCK_FORM_WIRE_NAME}&quot;}}">
-    <input wire:model.live="code" type="text" name="code" />
+    ${CODE_INPUT}
   </div>
 </body>
 </html>
@@ -164,7 +168,7 @@ function createMockFetch(handlers = {}) {
     }
 
     if (url.includes('/check-our-stock')) {
-      return new Response(FIXTURE_STOCK_PAGE_INITIAL, {
+      return new Response(handlers.stockPage || FIXTURE_STOCK_PAGE_INITIAL, {
         status: 200,
         headers: { 'Content-Type': 'text/html' },
       });
@@ -181,7 +185,7 @@ function createMockFetch(handlers = {}) {
             components: [
               {
                 snapshot: JSON.stringify({ state: 'after_code', code: updates.code }),
-                effects: { html: FIXTURE_EFFECTS_CODE_60741 },
+                effects: { html: handlers.codeHtml || FIXTURE_EFFECTS_CODE_60741 },
               },
             ],
           }),
@@ -371,6 +375,60 @@ test('ArteService parses five batches for reference 60741', async () => {
   assert.deepEqual(res.batches, ['02512120', '02603260', '02411250', '02606190', '02509090']);
   assert.equal(res.batches.length, 5);
   assert.ok(res.checkedAt);
+});
+
+const maintenanceError = {
+  name: 'ArteError',
+  code: 'UPSTREAM_MAINTENANCE',
+  status: 503,
+  message: 'Hệ thống tra tồn của ARTE đang bảo trì, vui lòng thử lại sau',
+};
+
+test('getBatches skips Livewire POST on initial stock form maintenance', async () => {
+  const mockFetch = createMockFetch({
+    stockPage: FIXTURE_STOCK_PAGE_INITIAL.replace(CODE_INPUT, FIXTURE_MAINTENANCE),
+  });
+  const service = new ArteService({ fetchFn: mockFetch });
+
+  await assert.rejects(service.getBatches('60741'), maintenanceError);
+  assert.deepEqual(mockFetch.calls.map(call => call.options.method), ['GET']);
+});
+
+test('getBatches reports maintenance on update without login retry or caching', async () => {
+  const handlers = { codeHtml: '<p>Temporarily unavailable</p>' };
+  const mockFetch = createMockFetch(handlers);
+  const service = new ArteService({ fetchFn: mockFetch });
+
+  await assert.rejects(service.getBatches('60741'), maintenanceError);
+  assert.equal(mockFetch.calls.length, 2);
+  handlers.codeHtml = FIXTURE_EFFECTS_CODE_60741;
+  assert.equal((await service.getBatches('60741')).batches.length, 5);
+});
+
+test('getBatches ignores maintenance notices with an input or select present', async () => {
+  const notice = '<p>Planned maintenance tomorrow</p>';
+  const mockFetch = createMockFetch({
+    stockPage: FIXTURE_STOCK_PAGE_INITIAL.replace(CODE_INPUT, notice + CODE_INPUT),
+    codeHtml: notice + FIXTURE_EFFECTS_CODE_60741,
+  });
+  const service = new ArteService({ fetchFn: mockFetch });
+
+  assert.equal((await service.getBatches('60741')).batches.length, 5);
+});
+
+test('getBatches keeps PRODUCT_NOT_FOUND for an unknown code on an active form', async () => {
+  const mockFetch = createMockFetch({ codeHtml: '<input name="code" value="99999" />' });
+  const service = new ArteService({ fetchFn: mockFetch });
+
+  await assert.rejects(service.getBatches('99999'), { code: 'PRODUCT_NOT_FOUND', status: 404 });
+});
+
+test('checkStock reports maintenance on the final amount update', async () => {
+  const mockFetch = createMockFetch({ amountHtml: '<p>Planned maintenance</p>' });
+  const service = new ArteService({ fetchFn: mockFetch });
+
+  await assert.rejects(service.checkStock('60741', '02512120', 1), maintenanceError);
+  assert.equal(mockFetch.calls.length, 4);
 });
 
 test('Product name is absent from batches response and becomes "Tali – 60741" on final result', async () => {
