@@ -332,6 +332,18 @@ export async function fetchWithCookies(fetchFn, cookieJar, url, options = {}, ma
 }
 
 export const STOCK_FORM_WIRE_NAME = 'app.front.features.professional-area.stock-check-form';
+const STOCK_FORM_SELECTOR = `[wire\\:name="${STOCK_FORM_WIRE_NAME}"]`;
+
+function throwIfStockMaintenance(form) {
+  if (form.find('input, select').length) return;
+  if (/temporarily unavailable|maintenance/i.test(form.text())) {
+    throw new ArteError(
+      'Hệ thống tra tồn của ARTE đang bảo trì, vui lòng thử lại sau',
+      'UPSTREAM_MAINTENANCE',
+      503
+    );
+  }
+}
 
 /**
  * Service to interact with ARTE International Professional Area stock check.
@@ -595,7 +607,7 @@ export class ArteService {
     const $ = typeof htmlOrCheerio === 'string' ? cheerio.load(htmlOrCheerio) : htmlOrCheerio;
 
     // 1. By wire:name first
-    const compByName = $(`[wire\\:name="${STOCK_FORM_WIRE_NAME}"]`);
+    const compByName = $(STOCK_FORM_SELECTOR);
     if (compByName.length > 0) {
       let snapshot = compByName.attr('wire:snapshot');
       if (!snapshot) {
@@ -628,6 +640,7 @@ export class ArteService {
    */
   _parseLivewireStateFromHtml(html) {
     const $ = cheerio.load(html);
+    throwIfStockMaintenance($(STOCK_FORM_SELECTOR));
 
     // Stock form component snapshot
     const snapshot = this._extractStockFormSnapshot($);
@@ -763,10 +776,9 @@ export class ArteService {
       );
     }
 
-    return {
-      snapshot: component.snapshot,
-      html: component.effects?.html || '',
-    };
+    const html = component.effects?.html || '';
+    throwIfStockMaintenance(cheerio.load(html).root());
+    return { snapshot: component.snapshot, html };
   }
 
   /**
