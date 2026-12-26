@@ -5,6 +5,7 @@
 }
 
 .name {
+  max-width: 96px;
   overflow: hidden;
   text-overflow: ellipsis;
 }

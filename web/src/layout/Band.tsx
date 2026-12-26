@@ -105,7 +105,7 @@ export function Band({
                     aria-current={screen === 'arte' ? 'page' : undefined}
                     onClick={(event) => handleNavClick(event, 'arte')}
                   >
-                    Tra ARTE
+                    <span className={styles.wideOnly}>Tra </span>ARTE
                   </a>
                   <a
                     href={navHref('sandberg')}
@@ -113,7 +113,7 @@ export function Band({
                     aria-current={screen === 'sandberg' ? 'page' : undefined}
                     onClick={(event) => handleNavClick(event, 'sandberg')}
                   >
-                    Tra Sandberg
+                    <span className={styles.wideOnly}>Tra </span>Sandberg
                   </a>
                 </>
               ) : null}

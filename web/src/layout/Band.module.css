@@ -86,6 +86,14 @@
 }
 
 @media (max-width: 820px) {
+  .wideOnly {
+    display: none;
+  }
+
+  .navLink {
+    white-space: nowrap;
+  }
+
   .bandCompact :global(.tet-branch) {
     height: 56px;
     top: 2px;
@@ -117,7 +125,10 @@
   .nav {
     flex: 1 1 auto;
     min-width: 0;
-    gap: 4px 9px;
+    gap: 9px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
     font-size: 12.5px;
   }
 
