@@ -1,7 +1,12 @@
-packages: []
+packages:
+  - server
+  - web
+  - shared
 
 allowBuilds:
-  core-js: false
+  bcrypt: true
+  esbuild: true
 
-ignoredBuiltDependencies:
-  - core-js
+onlyBuiltDependencies:
+  - bcrypt
+  - esbuild
