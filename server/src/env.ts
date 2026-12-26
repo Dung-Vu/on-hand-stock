@@ -15,11 +15,12 @@ export interface SupplierCredentials {
 export interface AppEnv {
   nodeEnv: 'development' | 'production' | 'test';
   port: number;
+  databaseUrl: string;
+  jwtSecret: string;
   odoo: OdooEnvConfig;
   monitorVariantIds: number[];
   arte: SupplierCredentials;
   gimmersta: SupplierCredentials;
-  databaseUrl: string | undefined;
 }
 
 const optionalTrimmed = z
@@ -30,18 +31,23 @@ const optionalTrimmed = z
     return trimmed ? trimmed : undefined;
   });
 
+const requiredTrimmed = (name: string) =>
+  z
+    .string({ error: `Thiếu ${name}` })
+    .transform(value => value.trim())
+    .refine(value => value.length > 0, `Thiếu ${name}`);
+
 const rawEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4001),
+  DATABASE_URL: requiredTrimmed('DATABASE_URL'),
+  JWT_SECRET: requiredTrimmed('JWT_SECRET'),
   ODOO_URL: optionalTrimmed,
   ODOO_API_ENDPOINT: optionalTrimmed,
   ODOO_DATABASE: optionalTrimmed,
   ODOO_DB: optionalTrimmed,
   ODOO_USER_ID: z.coerce.number().int().positive(),
-  ODOO_API_KEY: z
-    .string()
-    .transform(value => value.trim())
-    .refine(value => value.length > 0, 'Thiếu ODOO_API_KEY'),
+  ODOO_API_KEY: requiredTrimmed('ODOO_API_KEY'),
   MONITOR_VARIANT_IDS: optionalTrimmed,
   ARTE_EMAIL: optionalTrimmed,
   ARTE_PASSWORD: z
@@ -53,7 +59,6 @@ const rawEnvSchema = z.object({
     .string()
     .optional()
     .transform(value => (value && value.length > 0 ? value : undefined)),
-  DATABASE_URL: optionalTrimmed,
 });
 
 function resolveOdooEndpoint(explicitEndpoint?: string, baseUrl?: string): string | null {
@@ -111,6 +116,8 @@ export function parseEnv(raw: Record<string, string | undefined>): AppEnv {
   return {
     nodeEnv: data.NODE_ENV,
     port: data.PORT,
+    databaseUrl: data.DATABASE_URL,
+    jwtSecret: data.JWT_SECRET,
     odoo: {
       endpoint,
       database,
@@ -126,6 +133,5 @@ export function parseEnv(raw: Record<string, string | undefined>): AppEnv {
       email: data.GIMMERSTA_EMAIL,
       password: data.GIMMERSTA_PASSWORD,
     },
-    databaseUrl: data.DATABASE_URL,
   };
 }

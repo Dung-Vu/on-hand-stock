@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseEnv, parseMonitorVariantIds } from './env.ts';
 
 const baseEnv = {
+  DATABASE_URL: 'postgresql://user:pass@localhost:5432/stock',
+  JWT_SECRET: 'test-jwt-secret-value',
   ODOO_URL: 'https://demo.odoo.local/',
   ODOO_DB: 'demo-db',
   ODOO_USER_ID: '42',
@@ -13,6 +15,8 @@ describe('parseEnv', () => {
     const env = parseEnv(baseEnv);
     expect(env.port).toBe(4001);
     expect(env.nodeEnv).toBe('development');
+    expect(env.databaseUrl).toBe('postgresql://user:pass@localhost:5432/stock');
+    expect(env.jwtSecret).toBe('test-jwt-secret-value');
     expect(env.odoo).toEqual({
       endpoint: 'https://demo.odoo.local/jsonrpc',
       database: 'demo-db',
@@ -20,7 +24,6 @@ describe('parseEnv', () => {
       apiKey: 'test-key',
     });
     expect(env.monitorVariantIds).toEqual([]);
-    expect(env.databaseUrl).toBeUndefined();
   });
 
   it('ưu tiên ODOO_API_ENDPOINT và ODOO_DATABASE khi cùng khai báo', () => {
@@ -35,7 +38,6 @@ describe('parseEnv', () => {
       ARTE_PASSWORD: 'pw',
       GIMMERSTA_EMAIL: 'g@example.com',
       GIMMERSTA_PASSWORD: 'gp',
-      DATABASE_URL: 'postgresql://user:pass@localhost:5432/stock',
     });
 
     expect(env.port).toBe(4201);
@@ -45,10 +47,11 @@ describe('parseEnv', () => {
     expect(env.monitorVariantIds).toEqual([101, 202]);
     expect(env.arte).toEqual({ email: 'partner@example.com', password: 'pw' });
     expect(env.gimmersta).toEqual({ email: 'g@example.com', password: 'gp' });
-    expect(env.databaseUrl).toBe('postgresql://user:pass@localhost:5432/stock');
   });
 
-  it('báo lỗi khi thiếu cấu hình Odoo bắt buộc', () => {
+  it('báo lỗi khi thiếu cấu hình Odoo, DATABASE_URL hoặc JWT_SECRET', () => {
+    expect(() => parseEnv({ ...baseEnv, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
+    expect(() => parseEnv({ ...baseEnv, JWT_SECRET: '   ' })).toThrow(/JWT_SECRET/);
     expect(() => parseEnv({ ...baseEnv, ODOO_URL: undefined })).toThrow(/ODOO_API_ENDPOINT/);
     expect(() => parseEnv({ ...baseEnv, ODOO_DB: undefined })).toThrow(/ODOO_DATABASE/);
     expect(() => parseEnv({ ...baseEnv, ODOO_USER_ID: 'abc' })).toThrow(/ODOO_USER_ID/);

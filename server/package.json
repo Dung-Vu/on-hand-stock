@@ -9,8 +9,7 @@
     "dev": "node --watch src/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --maxWorkers=2",
-    "db:init": "node legacy-stocktake/scripts/init-db.js",
-    "seed": "node legacy-stocktake/seed.js"
+    "create-admin": "node scripts/create-admin.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -26,8 +25,12 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.15",
+    "@types/bcrypt": "^5.0.2",
     "@types/express": "^5.0.1",
+    "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^22.15.0",
+    "@types/pg": "^8.15.5",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   }
