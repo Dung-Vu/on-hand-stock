@@ -28,6 +28,7 @@ export interface CatalogServiceDeps {
   ttlMs?: number;
   maxStaleMs?: number;
   refreshCooldownMs?: number;
+  companyChunkSize?: number;
   now?: () => number;
   warn?: (message: string) => void;
 }
@@ -37,7 +38,8 @@ export interface CatalogService {
 }
 
 const DEFAULT_REFRESH_COOLDOWN_MS = 15_000;
-const COMPANY_CHUNK_SIZE = 1000;
+const COMPANY_CHUNK_SIZE = 5000;
+const COMPANY_MAX_CONCURRENCY = 3;
 
 function extractProductId(value: readonly [number, string] | number): number {
   return typeof value === 'number' ? value : value[0];
@@ -47,6 +49,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
   const now = deps.now ?? (() => Date.now());
   const warn = deps.warn ?? ((message: string) => console.warn(message));
   const refreshCooldownMs = deps.refreshCooldownMs ?? DEFAULT_REFRESH_COOLDOWN_MS;
+  const companyChunkSize = deps.companyChunkSize ?? COMPANY_CHUNK_SIZE;
   const monitorIds = deps.monitorVariantIds ?? [];
 
   const cache = new MemoryCache<StockItem[]>({
@@ -66,38 +69,54 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
     if (uniqueIds.length === 0) return map;
 
     const missingIds: number[] = [];
-    try {
-      for (let i = 0; i < uniqueIds.length; i += COMPANY_CHUNK_SIZE) {
-        const chunk = uniqueIds.slice(i, i + COMPANY_CHUNK_SIZE);
-        // Truyền active_test: false để tra đủ công ty cho cả sản phẩm đã lưu trữ vẫn còn tồn
-        const products = await deps.odoo.searchRead<OdooProductCompany>(
-          'product.product',
-          [['id', 'in', chunk]],
-          { fields: ['id', 'company_id'], limit: chunk.length, context: { active_test: false } }
-        );
-        const byId = new Map<number, { id: number | null; name: string }>();
-        for (const product of products) {
-          const company = Array.isArray(product.company_id) ? product.company_id : null;
-          byId.set(product.id, {
-            id: company ? company[0] : null,
-            name: company ? company[1] : '',
-          });
-        }
-        for (const id of chunk) {
-          const resolved = byId.get(id);
-          if (resolved) {
-            map.set(id, { ...resolved, unknown: false });
-            lastKnownCompanyMap.set(id, resolved);
-          } else {
-            missingIds.push(id);
-            const fallback = lastKnownCompanyMap.get(id);
-            map.set(
-              id,
-              fallback ? { ...fallback, unknown: false } : { id: null, name: '', unknown: true }
-            );
-          }
+    const chunks: number[][] = [];
+    for (let i = 0; i < uniqueIds.length; i += companyChunkSize) {
+      chunks.push(uniqueIds.slice(i, i + companyChunkSize));
+    }
+
+    async function fetchChunk(chunk: number[]): Promise<void> {
+      // Truyền active_test: false để tra đủ công ty cho cả sản phẩm đã lưu trữ vẫn còn tồn
+      const products = await deps.odoo.searchRead<OdooProductCompany>(
+        'product.product',
+        [['id', 'in', chunk]],
+        { fields: ['id', 'company_id'], limit: chunk.length, context: { active_test: false } }
+      );
+      const byId = new Map<number, { id: number | null; name: string }>();
+      for (const product of products) {
+        const company = Array.isArray(product.company_id) ? product.company_id : null;
+        byId.set(product.id, {
+          id: company ? company[0] : null,
+          name: company ? company[1] : '',
+        });
+      }
+      for (const id of chunk) {
+        const resolved = byId.get(id);
+        if (resolved) {
+          map.set(id, { ...resolved, unknown: false });
+          lastKnownCompanyMap.set(id, resolved);
+        } else {
+          missingIds.push(id);
+          const fallback = lastKnownCompanyMap.get(id);
+          map.set(
+            id,
+            fallback ? { ...fallback, unknown: false } : { id: null, name: '', unknown: true }
+          );
         }
       }
+    }
+
+    try {
+      // Chạy song song tối đa 3 lượt nếu danh sách sản phẩm vượt quá một chunk 5000 ID
+      let cursor = 0;
+      const workerCount = Math.min(COMPANY_MAX_CONCURRENCY, chunks.length);
+      await Promise.all(
+        Array.from({ length: workerCount }, async () => {
+          while (cursor < chunks.length) {
+            const chunk = chunks[cursor++];
+            if (chunk) await fetchChunk(chunk);
+          }
+        })
+      );
       if (missingIds.length > 0) {
         warn(
           `[Catalog] Odoo không trả về thông tin công ty cho ${missingIds.length} sản phẩm (dùng bản đồ cũ nếu có)`
@@ -173,7 +192,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
     ];
     const companyMap = await fetchCompanyMap(productIds);
 
-    const enrichedStock: RawStockQuant[] = rawStock.map(row => {
+    const attachCompany = <T extends { product_id: readonly [number, string] | number }>(row: T) => {
       const company = companyMap.get(extractProductId(row.product_id));
       return {
         ...row,
@@ -181,24 +200,14 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
         product_company_name: company?.name ?? '',
         product_company_unknown: company?.unknown ?? false,
       };
-    });
-
-    const enrichedIncoming: RawIncomingMove[] = filteredIncoming.map(row => {
-      const company = companyMap.get(extractProductId(row.product_id));
-      return {
-        ...row,
-        product_company_id: company?.id ?? null,
-        product_company_name: company?.name ?? '',
-        product_company_unknown: company?.unknown ?? false,
-      };
-    });
+    };
 
     const discontinuedIds = new Set<number>(taggedDiscontinued.map(product => product.id));
     for (const id of monitorIds) discontinuedIds.add(id);
 
     const { items, unmatchedCount } = buildCatalog({
-      stock: enrichedStock,
-      incoming: enrichedIncoming,
+      stock: rawStock.map(attachCompany),
+      incoming: filteredIncoming.map(attachCompany),
       discontinuedIds,
     });
 
