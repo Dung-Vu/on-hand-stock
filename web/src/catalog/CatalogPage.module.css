@@ -1,0 +1,125 @@
+.body {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 32px;
+  padding-top: 24px;
+  padding-bottom: 60px;
+}
+
+.main {
+  min-width: 0;
+}
+
+.sheet {
+  background: var(--giay);
+  border: 1px solid var(--vien);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.stale {
+  background: var(--canh-bao-nen);
+  border: 1px solid var(--canh-bao-vien);
+  color: var(--muc);
+}
+
+.errorBanner {
+  background: var(--loi-nen);
+  border: 1px solid var(--loi-vien);
+  color: var(--loi);
+}
+
+.noticeBtn {
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.stateCard {
+  text-align: center;
+  padding: 56px 20px 64px;
+}
+
+.stateCard h2 {
+  font: 700 19px/1.35 var(--body);
+  margin: 0 0 8px;
+}
+
+.stateCard p {
+  margin: 0 0 18px;
+  color: var(--phu);
+}
+
+.retryBtn {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-weight: 600;
+  background: var(--band);
+  color: #ffffff;
+}
+
+.progress {
+  width: min(220px, 70%);
+  height: 6px;
+  accent-color: var(--band);
+  margin-bottom: 14px;
+}
+
+.mobileFooter {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .body {
+    display: block;
+    padding-top: 14px;
+    padding-bottom: 32px;
+  }
+
+  .sheet {
+    margin: 0 -16px;
+    border-radius: 0;
+    border-width: 1px 0;
+  }
+
+  .mobileFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding-top: 16px;
+    font-size: 13.5px;
+    color: var(--phu);
+  }
+
+  .mobileActions {
+    display: flex;
+    gap: 14px;
+  }
+
+  .mobileLink {
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--muc);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--vien);
+    text-decoration-thickness: 2px;
+  }
+}
