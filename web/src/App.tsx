@@ -1,11 +1,10 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { CompanyKey } from '@shared/catalog';
 import { useCatalog } from './api/useCatalog';
+import { useSession } from './auth/session';
 import { CatalogPage } from './catalog/CatalogPage';
 import { selectCatalog } from './catalog/select';
 import { Band } from './layout/Band';
-import { ArtePage } from './suppliers/ArtePage';
-import { SandbergPage } from './suppliers/SandbergPage';
 import { getSeasonInfo } from './theme/tet/season';
 import {
   parseUrlState,
@@ -15,6 +14,16 @@ import {
   type AppUrlState,
 } from './url-state';
 
+// Tách kiểm kho, tài khoản và trang nhà cung cấp thành chunk riêng để JS tải lần đầu <= 90 KB gzip.
+const StocktakeWorkspace = lazy(() => import('./stocktake/StocktakeWorkspace'));
+const AccountsPage = lazy(() => import('./auth/AccountsPage'));
+const ArtePage = lazy(() =>
+  import('./suppliers/ArtePage').then((mod) => ({ default: mod.ArtePage }))
+);
+const SandbergPage = lazy(() =>
+  import('./suppliers/SandbergPage').then((mod) => ({ default: mod.SandbergPage }))
+);
+
 const THEME_COLORS: Record<string, string> = {
   'bonario:tet': '#A9161D',
   'ordinaire:tet': '#1C4937',
@@ -22,12 +31,21 @@ const THEME_COLORS: Record<string, string> = {
   'ordinaire:thuong': '#1C4937',
 };
 
+function getPageTitle(state: AppUrlState): string {
+  const companyLabel = state.company === 'bonario' ? 'Bonario' : 'Ordinaire';
+  if (state.screen === 'stocktake') return 'Kiểm kho — Kho Bonario';
+  if (state.screen === 'accounts') return 'Tài khoản — Kho Bonario';
+  if (state.screen === 'arte') return 'Tra ARTE — Kho Bonario';
+  if (state.screen === 'sandberg') return 'Tra Sandberg — Kho Bonario';
+  return state.warehouse ? `${state.warehouse} — Kho ${companyLabel}` : `Kho ${companyLabel}`;
+}
+
 export function App() {
   const [initial] = useState(() => parseUrlState(window.location.search, readSavedCompany()));
   const [urlState, setUrlState] = useState<AppUrlState>(initial.state);
   const catalogState = useCatalog();
+  const session = useSession();
 
-  // Đổi link cũ (?company=...&warehouse=...) sang dạng ngắn mới mà không thêm bước Back thừa.
   useEffect(() => {
     if (initial.needsRewrite) updateBrowserUrl(initial.state, 'replace');
   }, [initial]);
@@ -50,16 +68,10 @@ export function App() {
   useEffect(() => {
     document.body.dataset.company = urlState.company;
     document.body.dataset.season = season.mode;
-
     const themeColor = THEME_COLORS[`${urlState.company}:${season.mode}`] ?? '#A9161D';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
-
-    const companyLabel = urlState.company === 'bonario' ? 'Bonario' : 'Ordinaire';
-    if (urlState.screen === 'arte') document.title = 'Tra ARTE — Kho Bonario';
-    else if (urlState.screen === 'sandberg') document.title = 'Tra Sandberg — Kho Bonario';
-    else if (urlState.warehouse) document.title = `${urlState.warehouse} — Kho ${companyLabel}`;
-    else document.title = `Kho ${companyLabel}`;
-  }, [urlState.company, urlState.screen, urlState.warehouse, season.mode]);
+    document.title = getPageTitle(urlState);
+  }, [urlState, season.mode]);
 
   const commit = useCallback(
     (patch: (prev: AppUrlState) => AppUrlState, mode: 'push' | 'replace' = 'push') => {
@@ -78,7 +90,10 @@ export function App() {
       commit((prev) => ({
         ...prev,
         company,
-        screen: company === 'ordinaire' ? 'stock' : prev.screen,
+        screen:
+          company === 'ordinaire' && (prev.screen === 'arte' || prev.screen === 'sandberg')
+            ? 'stock'
+            : prev.screen,
         warehouse: '',
         category: '',
         status: '',
@@ -101,15 +116,21 @@ export function App() {
         discontinued: urlState.discontinued,
         q: deferredQ,
       }),
-    [
-      allItems,
-      urlState.company,
-      urlState.warehouse,
-      urlState.category,
-      urlState.status,
-      urlState.discontinued,
-      deferredQ,
-    ]
+    [allItems, urlState.company, urlState.warehouse, urlState.category, urlState.status, urlState.discontinued, deferredQ]
+  );
+
+  const allWarehouseNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const item of allItems) names.add(item.warehouse);
+    return [...names].sort(
+      (a, b) => Number(a === 'Kho Vải') - Number(b === 'Kho Vải') || a.localeCompare(b, 'vi')
+    );
+  }, [allItems]);
+
+  const fallback = (
+    <main id="main-content" className="wrap" style={{ paddingTop: 24 }} tabIndex={-1}>
+      <p>Đang tải trang…</p>
+    </main>
   );
 
   return (
@@ -117,40 +138,60 @@ export function App() {
       <Band
         urlState={urlState}
         season={season}
+        user={session.user}
         warehouses={selection.warehouses}
         companyTotal={selection.companyTotal}
         onCompanyChange={handleCompanyChange}
-        onScreenChange={(screen) => commit((prev) => ({ ...prev, screen }))}
+        onScreenChange={(screen) => commit((prev) => ({ ...prev, screen, sheetId: null }))}
         onWarehouseChange={(warehouse) => commit((prev) => ({ ...prev, warehouse, category: '' }))}
         onSearchChange={(q) => commit((prev) => ({ ...prev, q }), 'replace')}
+        onLogout={session.logout}
       />
 
-      {urlState.screen === 'arte' && urlState.company === 'bonario' ? (
-        <ArtePage />
-      ) : urlState.screen === 'sandberg' && urlState.company === 'bonario' ? (
-        <SandbergPage />
-      ) : (
-        <CatalogPage
-          urlState={urlState}
-          selection={selection}
-          catalog={catalogState.data}
-          loading={catalogState.loading}
-          refreshing={catalogState.refreshing}
-          error={catalogState.error}
-          isTet={season.isTet}
-          onCategoryChange={(category) => commit((prev) => ({ ...prev, category }))}
-          onStatusChange={(status) => commit((prev) => ({ ...prev, status }))}
-          onDiscontinuedToggle={(discontinued) => commit((prev) => ({ ...prev, discontinued }))}
-          onSearchAllWarehouses={() =>
-            commit((prev) => ({ ...prev, warehouse: '', category: '', status: '' }))
-          }
-          onClearFilters={() =>
-            commit((prev) => ({ ...prev, q: '', category: '', status: '', discontinued: false }))
-          }
-          onRefresh={catalogState.refresh}
-          onReload={catalogState.reload}
-        />
-      )}
+      <Suspense fallback={fallback}>
+        {urlState.screen === 'stocktake' ? (
+          <StocktakeWorkspace
+            user={session.user}
+            checkingSession={session.checking}
+            sheetId={urlState.sheetId}
+            isTet={season.isTet}
+            warehouses={allWarehouseNames}
+            onOpenSheet={(sheetId) => commit((prev) => ({ ...prev, screen: 'stocktake', sheetId }))}
+            onBackToList={() => commit((prev) => ({ ...prev, screen: 'stocktake', sheetId: null }))}
+          />
+        ) : urlState.screen === 'accounts' ? (
+          <AccountsPage
+            currentUser={session.user}
+            checkingSession={session.checking}
+            onGoStocktake={() => commit((prev) => ({ ...prev, screen: 'stocktake', sheetId: null }))}
+          />
+        ) : urlState.screen === 'arte' && urlState.company === 'bonario' ? (
+          <ArtePage />
+        ) : urlState.screen === 'sandberg' && urlState.company === 'bonario' ? (
+          <SandbergPage />
+        ) : (
+          <CatalogPage
+            urlState={urlState}
+            selection={selection}
+            catalog={catalogState.data}
+            loading={catalogState.loading}
+            refreshing={catalogState.refreshing}
+            error={catalogState.error}
+            isTet={season.isTet}
+            onCategoryChange={(category) => commit((prev) => ({ ...prev, category }))}
+            onStatusChange={(status) => commit((prev) => ({ ...prev, status }))}
+            onDiscontinuedToggle={(discontinued) => commit((prev) => ({ ...prev, discontinued }))}
+            onSearchAllWarehouses={() =>
+              commit((prev) => ({ ...prev, warehouse: '', category: '', status: '' }))
+            }
+            onClearFilters={() =>
+              commit((prev) => ({ ...prev, q: '', category: '', status: '', discontinued: false }))
+            }
+            onRefresh={catalogState.refresh}
+            onReload={catalogState.reload}
+          />
+        )}
+      </Suspense>
     </>
   );
 }

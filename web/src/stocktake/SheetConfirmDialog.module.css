@@ -1,0 +1,94 @@
+.dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--giay);
+  color: var(--muc);
+  margin: auto;
+  overflow: hidden;
+}
+
+.dialog[open] {
+  display: block;
+}
+
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgba(29, 25, 22, 0.65);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.body {
+  padding: 24px 26px 20px;
+}
+
+.title {
+  margin: 0;
+  font: 700 19px/1.35 var(--body);
+}
+
+.copy {
+  margin: 10px 0 0;
+  color: var(--phu);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.inputWrap {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--vien);
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 26px 24px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  border: 1px solid var(--vien);
+  background: #ffffff;
+}
+
+.primary {
+  background: var(--band);
+  border-color: var(--band);
+  color: #ffffff;
+}
+
+.danger {
+  background: var(--loi);
+  border-color: var(--loi);
+  color: #ffffff;
+}
+
+.primary:disabled,
+.danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
