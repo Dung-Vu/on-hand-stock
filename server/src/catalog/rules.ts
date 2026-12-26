@@ -179,6 +179,10 @@ export function matchCompanies(input: {
       matched.push(rule.key);
     }
   }
+  // Hàng không có bất kỳ dấu hiệu công ty nào mặc định về Bonario; tên công ty khác vẫn bỏ ra
+  if (matched.length === 0 && input.companyName.trim() === '') {
+    return ['bonario'];
+  }
   return matched;
 }
 

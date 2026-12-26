@@ -55,7 +55,10 @@ describe('createCatalogService', () => {
         if (firstTerm.includes('Discontinued')) {
           return [];
         }
-        return [{ id: 503, company_id: [2, 'Ordinaire'] }];
+        return [
+          { id: 502, company_id: [9, 'Other Company Ltd'] },
+          { id: 503, company_id: [2, 'Ordinaire'] },
+        ];
       }
       return [];
     });

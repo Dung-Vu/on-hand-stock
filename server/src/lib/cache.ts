@@ -39,9 +39,10 @@ export class MemoryCache<T> {
 
   async getOrFetch(
     loader: () => Promise<T>,
-    options: { forceRefresh?: boolean } = {}
+    options: { forceRefresh?: boolean; maxAgeMs?: number } = {}
   ): Promise<CacheResult<T>> {
-    if (!options.forceRefresh && this.entry && this.now() - this.entry.fetchedAt < this.ttlMs) {
+    const effectiveTtl = options.maxAgeMs !== undefined ? Math.min(this.ttlMs, options.maxAgeMs) : this.ttlMs;
+    if (!options.forceRefresh && this.entry && this.now() - this.entry.fetchedAt < effectiveTtl) {
       return {
         value: this.entry.value,
         fetchedAt: new Date(this.entry.fetchedAt).toISOString(),

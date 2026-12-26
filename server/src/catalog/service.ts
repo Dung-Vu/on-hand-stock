@@ -33,7 +33,7 @@ export interface CatalogServiceDeps {
 }
 
 export interface CatalogService {
-  getCatalog(options?: { forceRefresh?: boolean }): Promise<CatalogResponse>;
+  getCatalog(options?: { forceRefresh?: boolean; maxAgeMs?: number }): Promise<CatalogResponse>;
 }
 
 const DEFAULT_REFRESH_COOLDOWN_MS = 15_000;
@@ -192,7 +192,9 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
   }
 
   return {
-    async getCatalog(options: { forceRefresh?: boolean } = {}): Promise<CatalogResponse> {
+    async getCatalog(
+      options: { forceRefresh?: boolean; maxAgeMs?: number } = {}
+    ): Promise<CatalogResponse> {
       const forceRefresh = Boolean(options.forceRefresh);
       if (forceRefresh && lastOdooFetchAt !== null && now() - lastOdooFetchAt < refreshCooldownMs) {
         const cached = cache.peek();
@@ -201,7 +203,10 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
         }
       }
 
-      const snapshot = await cache.getOrFetch(loadFromOdoo, { forceRefresh });
+      const snapshot = await cache.getOrFetch(loadFromOdoo, {
+        forceRefresh,
+        maxAgeMs: options.maxAgeMs,
+      });
       return {
         items: snapshot.value,
         fetchedAt: snapshot.fetchedAt,
