@@ -60,18 +60,20 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
 
   async function fetchCompanyMap(
     productIds: readonly number[]
-  ): Promise<Map<number, { id: number | null; name: string }>> {
+  ): Promise<Map<number, { id: number | null; name: string; unknown: boolean }>> {
     const uniqueIds = Array.from(new Set(productIds));
-    const map = new Map<number, { id: number | null; name: string }>();
+    const map = new Map<number, { id: number | null; name: string; unknown: boolean }>();
     if (uniqueIds.length === 0) return map;
 
+    const missingIds: number[] = [];
     try {
       for (let i = 0; i < uniqueIds.length; i += COMPANY_CHUNK_SIZE) {
         const chunk = uniqueIds.slice(i, i + COMPANY_CHUNK_SIZE);
+        // Truyền active_test: false để tra đủ công ty cho cả sản phẩm đã lưu trữ vẫn còn tồn
         const products = await deps.odoo.searchRead<OdooProductCompany>(
           'product.product',
           [['id', 'in', chunk]],
-          { fields: ['id', 'company_id'], limit: chunk.length }
+          { fields: ['id', 'company_id'], limit: chunk.length, context: { active_test: false } }
         );
         const byId = new Map<number, { id: number | null; name: string }>();
         for (const product of products) {
@@ -81,12 +83,25 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
             name: company ? company[1] : '',
           });
         }
-        // Chỉ khi Odoo trả bình thường mới coi company_id=false là chưa gắn công ty
         for (const id of chunk) {
-          const resolved = byId.get(id) ?? { id: null, name: '' };
-          map.set(id, resolved);
-          lastKnownCompanyMap.set(id, resolved);
+          const resolved = byId.get(id);
+          if (resolved) {
+            map.set(id, { ...resolved, unknown: false });
+            lastKnownCompanyMap.set(id, resolved);
+          } else {
+            missingIds.push(id);
+            const fallback = lastKnownCompanyMap.get(id);
+            map.set(
+              id,
+              fallback ? { ...fallback, unknown: false } : { id: null, name: '', unknown: true }
+            );
+          }
         }
+      }
+      if (missingIds.length > 0) {
+        warn(
+          `[Catalog] Odoo không trả về thông tin công ty cho ${missingIds.length} sản phẩm (dùng bản đồ cũ nếu có)`
+        );
       }
     } catch (error) {
       const unknownIds = uniqueIds.filter(id => !lastKnownCompanyMap.has(id));
@@ -95,7 +110,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
         throw error;
       }
       for (const id of uniqueIds) {
-        map.set(id, lastKnownCompanyMap.get(id)!);
+        map.set(id, { ...lastKnownCompanyMap.get(id)!, unknown: false });
       }
       const detail = error instanceof Error ? error.message : String(error);
       warn(`[Catalog] Lỗi tra công ty từ Odoo, dùng lại bản đồ công ty gần nhất: ${detail}`);
@@ -116,15 +131,8 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
         ],
         {
           fields: [
-            'product_id',
-            'location_id',
-            'quantity',
-            'available_quantity',
-            'lot_id',
-            'package_id',
-            'owner_id',
-            'product_categ_id',
-            'product_uom_id',
+            'product_id', 'location_id', 'quantity', 'available_quantity',
+            'lot_id', 'package_id', 'owner_id', 'product_categ_id', 'product_uom_id',
           ],
           order: 'product_id asc',
           limit: 100000,
@@ -138,14 +146,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
           ['product_qty', '>', 0],
         ],
         {
-          fields: [
-            'product_id',
-            'location_dest_id',
-            'product_qty',
-            'product_uom',
-            'state',
-            'date',
-          ],
+          fields: ['product_id', 'location_dest_id', 'product_qty', 'product_uom', 'state', 'date'],
           order: 'product_id asc, date asc',
           limit: 100000,
         }
@@ -153,7 +154,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
       deps.odoo.searchRead<{ id: number }>(
         'product.product',
         [['product_tag_ids.name', '=', 'Discontinued']],
-        { fields: ['id'], limit: 100000 }
+        { fields: ['id'], limit: 100000, context: { active_test: false } }
       ),
     ]);
 
@@ -178,6 +179,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
         ...row,
         product_company_id: company?.id ?? null,
         product_company_name: company?.name ?? '',
+        product_company_unknown: company?.unknown ?? false,
       };
     });
 
@@ -187,6 +189,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
         ...row,
         product_company_id: company?.id ?? null,
         product_company_name: company?.name ?? '',
+        product_company_unknown: company?.unknown ?? false,
       };
     });
 

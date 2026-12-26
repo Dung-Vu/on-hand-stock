@@ -14,6 +14,7 @@ export interface RawStockQuant {
   product_uom_id?: OdooMany2One | number;
   product_company_id?: number | null;
   product_company_name?: string | null;
+  product_company_unknown?: boolean;
   company_name?: string | null;
   company_id?: OdooMany2One;
 }
@@ -25,6 +26,7 @@ export interface RawIncomingMove {
   product_uom?: OdooMany2One | number;
   product_company_id?: number | null;
   product_company_name?: string | null;
+  product_company_unknown?: boolean;
   company_name?: string | null;
   company_id?: OdooMany2One;
 }
@@ -52,6 +54,7 @@ export interface NormalizedRow {
   rawCategory: string;
   unit: string;
   companyName: string;
+  companyUnknown: boolean;
 }
 
 export function tupleId(value: OdooTuple | number): number {

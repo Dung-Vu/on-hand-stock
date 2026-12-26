@@ -172,6 +172,7 @@ export function matchCompanies(input: {
   rawCategory: string;
   productName: string;
   companyName: string;
+  companyUnknown?: boolean;
 }): CompanyKey[] {
   const matched: CompanyKey[] = [];
   for (const rule of COMPANY_RULES) {
@@ -179,8 +180,8 @@ export function matchCompanies(input: {
       matched.push(rule.key);
     }
   }
-  // Hàng không có bất kỳ dấu hiệu công ty nào mặc định về Bonario; tên công ty khác vẫn bỏ ra
-  if (matched.length === 0 && input.companyName.trim() === '') {
+  // Hàng không có bất kỳ dấu hiệu công ty nào (khi Odoo trả bình thường) mặc định về Bonario
+  if (matched.length === 0 && !input.companyUnknown && input.companyName.trim() === '') {
     return ['bonario'];
   }
   return matched;

@@ -14,6 +14,7 @@ interface AggregatedIncoming {
   incomingDate: string | null;
   unit: string;
   companyName: string;
+  companyUnknown: boolean;
 }
 
 /**
@@ -44,6 +45,7 @@ export function buildIncomingRows(
         incomingDate: date,
         unit: tupleName(item.product_uom, ''),
         companyName: extractCompanyName(item),
+        companyUnknown: Boolean(item.product_company_unknown),
       });
     } else if (date && existing.incomingDate) {
       if (date < existing.incomingDate) {
@@ -88,6 +90,7 @@ export function buildIncomingRows(
       rawCategory: row.rawCategory,
       unit: row.unit,
       companyName: row.companyName,
+      companyUnknown: row.companyUnknown,
     });
   }
 
@@ -111,6 +114,7 @@ export function buildIncomingRows(
       rawCategory: 'Vải Incoming',
       unit: inc.unit,
       companyName: inc.companyName,
+      companyUnknown: inc.companyUnknown,
     });
   }
 

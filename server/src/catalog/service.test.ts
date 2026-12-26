@@ -1,12 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import type { OdooClient } from '../odoo/client.ts';
+import type { OdooClient, SearchReadOptions } from '../odoo/client.ts';
 import { createCatalogService } from './service.ts';
 
-function createFakeOdoo(onCall: (model: string, domain: unknown[]) => Promise<unknown[]>): OdooClient {
+function createFakeOdoo(
+  onCall: (model: string, domain: unknown[], options?: SearchReadOptions) => Promise<unknown[]>
+): OdooClient {
   return {
-    async searchRead<T = Record<string, unknown>>(model: string, domain: unknown[]): Promise<T[]> {
-      return (await onCall(model, domain)) as T[];
+    async searchRead<T = Record<string, unknown>>(
+      model: string,
+      domain: unknown[],
+      options?: SearchReadOptions
+    ): Promise<T[]> {
+      return (await onCall(model, domain, options)) as T[];
     },
+  };
+}
+
+function quant(id: number, name: string, loc: [number, string], categ: [number, string], qty = 5) {
+  return {
+    product_id: [id, name],
+    location_id: loc,
+    quantity: qty,
+    available_quantity: qty,
+    product_categ_id: categ,
+    product_uom_id: [1, 'Cái'],
   };
 }
 
@@ -56,6 +73,7 @@ describe('createCatalogService', () => {
           return [];
         }
         return [
+          { id: 501, company_id: [1, 'Bonario'] },
           { id: 502, company_id: [9, 'Other Company Ltd'] },
           { id: 503, company_id: [2, 'Ordinaire'] },
         ];
@@ -97,16 +115,7 @@ describe('createCatalogService', () => {
   it('không đẩy nhầm hàng Ordinaire sang Bonario khi tra công ty lỗi; dùng lại bản đồ cũ cho món đã biết và báo lỗi cho món chưa biết', async () => {
     let clock = 20_000_000;
     let failCompanyLookup = true;
-    let stockRows: unknown[] = [
-      {
-        product_id: [701, 'VB-SOFA-DEMO'],
-        location_id: [157, 'ORDAP/Stock'],
-        quantity: 5,
-        available_quantity: 5,
-        product_categ_id: [10, 'VB / SOFA'],
-        product_uom_id: [1, 'Cái'],
-      },
-    ];
+    let stockRows: unknown[] = [quant(701, 'VB-SOFA-DEMO', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 5)];
 
     const odoo = createFakeOdoo(async (model, domain) => {
       if (model === 'stock.quant') return stockRows;
@@ -134,22 +143,8 @@ describe('createCatalogService', () => {
     // Tra thành công: 701 là Ordinaire, 702 có company_id=false là chưa gắn -> về Bonario
     failCompanyLookup = false;
     stockRows = [
-      {
-        product_id: [701, 'VB-SOFA-DEMO'],
-        location_id: [157, 'ORDAP/Stock'],
-        quantity: 5,
-        available_quantity: 5,
-        product_categ_id: [10, 'VB / SOFA'],
-        product_uom_id: [1, 'Cái'],
-      },
-      {
-        product_id: [702, 'UNASSIGNED-DEMO'],
-        location_id: [157, 'ORDAP/Stock'],
-        quantity: 3,
-        available_quantity: 3,
-        product_categ_id: [10, 'VB / SOFA'],
-        product_uom_id: [1, 'Cái'],
-      },
+      quant(701, 'VB-SOFA-DEMO', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 5),
+      quant(702, 'UNASSIGNED-DEMO', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 3),
     ];
     const warm = await service.getCatalog();
     expect(warm.stale).toBe(false);
@@ -168,18 +163,65 @@ describe('createCatalogService', () => {
     clock += 6 * 60 * 1000;
     stockRows = [
       ...stockRows,
-      {
-        product_id: [703, 'VB-NEW-ORD-ITEM'],
-        location_id: [157, 'ORDAP/Stock'],
-        quantity: 7,
-        available_quantity: 7,
-        product_categ_id: [10, 'VB / SOFA'],
-        product_uom_id: [1, 'Cái'],
-      },
+      quant(703, 'VB-NEW-ORD-ITEM', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 7),
     ];
     const fallbackStale = await service.getCatalog();
     expect(fallbackStale.stale).toBe(true);
     expect(fallbackStale.items.find(i => i.productId === 703)).toBeUndefined();
     expect(fallbackStale.items.find(i => i.productId === 701)?.company).toBe('ordinaire');
+  });
+
+  it('truyền active_test=false khi tra công ty và Discontinued; id Odoo không trả về được cảnh báo, dùng bản đồ cũ hoặc coi là không rõ', async () => {
+    let clock = 30_000_000;
+    const warnings: string[] = [];
+    const seenContexts: Array<{ kind: string; context?: Record<string, unknown> }> = [];
+    let omitId801 = false;
+
+    const odoo = createFakeOdoo(async (model, domain, options) => {
+      if (model === 'stock.quant') {
+        return [
+          quant(801, 'ARCHIVED-ORD-ITEM', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 4),
+          quant(802, 'MISSING-ON-ODOO', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 2),
+        ];
+      }
+      if (model === 'stock.move') return [];
+      if (model === 'product.product') {
+        if (JSON.stringify(domain).includes('Discontinued')) {
+          seenContexts.push({ kind: 'discontinued', context: options?.context });
+          return [{ id: 801 }];
+        }
+        seenContexts.push({ kind: 'company', context: options?.context });
+        // Chỉ trả 801 khi không bị bỏ qua; 802 cố tình không xuất hiện trong kết quả Odoo
+        return omitId801 ? [] : [{ id: 801, company_id: [2, 'Ordinaire'] }];
+      }
+      return [];
+    });
+
+    const service = createCatalogService({
+      odoo,
+      now: () => clock,
+      warn: msg => warnings.push(msg),
+    });
+
+    const first = await service.getCatalog();
+    expect(seenContexts).toEqual([
+      { kind: 'discontinued', context: { active_test: false } },
+      { kind: 'company', context: { active_test: false } },
+    ]);
+    // 801 được nhận là Ordinaire + discontinued; 802 không có trong kết quả Odoo nên coi là không rõ (không rơi sang Bonario)
+    expect(first.items).toHaveLength(1);
+    expect(first.items[0]).toMatchObject({
+      productId: 801,
+      company: 'ordinaire',
+      discontinued: true,
+    });
+    expect(warnings.some(w => w.includes('không trả về'))).toBe(true);
+
+    // Lượt sau Odoo không trả cả 801 -> 801 vẫn dùng lại bản đồ công ty lần trước (Ordinaire)
+    clock += 6 * 60 * 1000;
+    omitId801 = true;
+    const second = await service.getCatalog();
+    expect(second.items).toHaveLength(1);
+    expect(second.items[0]).toMatchObject({ productId: 801, company: 'ordinaire' });
   });
 });

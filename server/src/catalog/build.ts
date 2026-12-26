@@ -40,6 +40,7 @@ interface GroupedProduct {
   lots: Set<string>;
   unit: string;
   companyName: string;
+  companyUnknown: boolean;
   discontinued: boolean;
 }
 
@@ -76,6 +77,7 @@ function normalizeStockRows(stock: readonly RawStockQuant[]): NormalizedRow[] {
       rawCategory,
       unit,
       companyName: extractCompanyName(item),
+      companyUnknown: Boolean(item.product_company_unknown),
     };
   });
 }
@@ -109,6 +111,7 @@ export function buildCatalog(input: RawCatalogInput): BuildCatalogResult {
         lots: new Set<string>(),
         unit: row.unit,
         companyName: row.companyName,
+        companyUnknown: row.companyUnknown,
         discontinued: discontinuedSet.has(row.productId),
       };
       grouped.set(groupKey, product);
@@ -139,6 +142,7 @@ export function buildCatalog(input: RawCatalogInput): BuildCatalogResult {
       rawCategory: product.rawCategory,
       productName: product.productName,
       companyName: product.companyName,
+      companyUnknown: product.companyUnknown,
     });
 
     if (companies.length === 0) {
