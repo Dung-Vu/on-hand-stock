@@ -145,8 +145,21 @@ export function createSaveQueue(deps: SaveQueueDeps): SaveQueue {
     });
   };
 
+  // So stamp ở cả bộ nhớ lẫn localStorage: phiếu có thể đã được mở lại bằng một hàng đợi khác và có số mới hơn.
+  const settleEntry = (productId: number, stamp: string) => {
+    if (readPendingMap(deps.sheetId, deps.userId, storage)[productId]?.updatedAt === stamp) {
+      removePendingEntry(deps.sheetId, deps.userId, productId, storage);
+    }
+    if (pending[productId]?.updatedAt !== stamp) return;
+    pending = Object.fromEntries(
+      Object.entries(pending).filter(([id]) => Number(id) !== productId)
+    ) as PendingMap;
+    deps.onPendingChange(pending);
+  };
+
+  // Rời trang giữa chừng vẫn gửi nốt; chỉ thôi hẹn giờ thử lại. Lỗi thì số nằm lại chờ mở phiếu lần sau.
   const drainOnce = async () => {
-    while (!disposed) {
+    while (true) {
       if (deps.isOnline && !deps.isOnline()) break;
 
       const entries = Object.values(pending);
@@ -163,24 +176,17 @@ export function createSaveQueue(deps: SaveQueueDeps): SaveQueue {
 
       try {
         const saved = await deps.send(entry.productId, pendingToPatchBody(entry));
-        if (disposed) break;
         version += 1;
         retryAttempt = 0;
         deps.onSaved(saved);
 
         // Chỉ xoá khỏi hàng đợi nếu chưa có lần sửa mới hơn trong lúc request đang đi.
-        if (pending[entry.productId]?.updatedAt === stamp) {
-          pending = removePendingEntry(deps.sheetId, deps.userId, entry.productId, storage);
-          deps.onPendingChange(pending);
-        }
+        settleEntry(entry.productId, stamp);
       } catch (err: unknown) {
         if (disposed) break;
 
         if (isPermanentItemError(err)) {
-          if (err.status === 409 || pending[entry.productId]?.updatedAt === stamp) {
-            pending = removePendingEntry(deps.sheetId, deps.userId, entry.productId, storage);
-            deps.onPendingChange(pending);
-          }
+          settleEntry(entry.productId, stamp);
           deps.onDropped(buildDroppedNotice(entry, deps.resolveProductName(entry.productId), err));
           if (err.status === 409) deps.onSheetLocked?.();
           // Tiếp tục gửi các món phía sau để một món lỗi 400/404 không làm kẹt cả phiếu.

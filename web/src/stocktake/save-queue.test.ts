@@ -280,4 +280,46 @@ describe('save-queue (hàng đợi tuần tự, không mất số)', () => {
     // Lần blur thứ hai (nếu người dùng quay lại sửa và rời ô) phải hoạt động bình thường.
     expect(guard.consumeBlurSkip()).toBe(false);
   });
+
+  it('Rời phiếu khi đang gửi: gửi nốt món còn lại, không để sót trong hàng đợi', async () => {
+    const storage = createMemoryStorage();
+    const sent: number[] = [];
+    const queue = createSaveQueue({
+      sheetId: 11, userId: 1, storage,
+      resolveProductName: String,
+      send: async (productId, body) => {
+        sent.push(productId);
+        await Promise.resolve();
+        return makeLine(productId, body.countedQty ?? null);
+      },
+      onPendingChange: () => {}, onSaved: () => {}, onDropped: () => {},
+    });
+    queue.enqueue(101, { countedQty: 5 });
+    queue.enqueue(102, { countedQty: 6 });
+    queue.dispose();
+    await queue.whenIdle();
+    expect(sent).toEqual([101, 102]);
+    expect(readPendingMap(11, 1, storage)).toEqual({});
+  });
+
+  it('Mở lại phiếu và sửa số khi hàng đợi cũ chưa gửi xong: không xoá số mới', async () => {
+    const storage = createMemoryStorage();
+    let release = () => {};
+    const base = {
+      sheetId: 11, userId: 1, storage,
+      resolveProductName: String,
+      onPendingChange: () => {}, onSaved: () => {}, onDropped: () => {},
+    };
+    const old = createSaveQueue({
+      ...base,
+      send: (id) => new Promise<SheetLine>((ok) => { release = () => ok(makeLine(id, 5)); }),
+    });
+    old.enqueue(101, { countedQty: 5 });
+    old.dispose();
+    const next = createSaveQueue({ ...base, isOnline: () => false, send: async (id) => makeLine(id, 7) });
+    next.enqueue(101, { countedQty: 7 });
+    release();
+    await old.whenIdle();
+    expect(readPendingMap(11, 1, storage)[101]?.countedQty).toBe(7);
+  });
 });
