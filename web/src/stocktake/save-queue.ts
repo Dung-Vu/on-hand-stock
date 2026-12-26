@@ -120,6 +120,8 @@ export function createSaveQueue(deps: SaveQueueDeps): SaveQueue {
   let pending: PendingMap = readPendingMap(deps.sheetId, deps.userId, storage);
   let version = 0;
   let seq = 0;
+  // Hai hàng đợi của cùng phiếu có thể ghi trong cùng một mili giây.
+  const queueId = Math.random().toString(36).slice(2, 8);
   let running: Promise<void> | null = null;
   let rerunRequested = false;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -238,7 +240,7 @@ export function createSaveQueue(deps: SaveQueueDeps): SaveQueue {
   const enqueue = (productId: number, patch: { countedQty?: number | null; note?: string }) => {
     if (disposed) return;
     version += 1;
-    const stamp = `${nowFn()}#${++seq}`;
+    const stamp = `${nowFn()}#${queueId}-${++seq}`;
     pending = upsertPendingEntry(
       deps.sheetId,
       deps.userId,
