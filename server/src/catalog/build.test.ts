@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCatalog } from './build.ts';
-import { computeStockStatus, toVietnamDate } from './rules.ts';
+import { computeStockStatus, isDisplayOnlyCategory, toVietnamDate } from './rules.ts';
 
 describe('catalog rules and buildCatalog', () => {
   it('đổi thời gian UTC của Odoo sang ngày Việt Nam (+7)', () => {
@@ -166,6 +166,41 @@ describe('catalog rules and buildCatalog', () => {
         status: 'in',
       },
     ]);
+  });
+
+  it('tách mọi hàng thuộc nhóm gốc trưng bày khỏi danh mục, ở kho nào và công ty nào cũng vậy', () => {
+    expect(isDisplayOnlyCategory('VB')).toBe(true);
+    expect(isDisplayOnlyCategory(' vb/ Demo / Con ')).toBe(true);
+    expect(isDisplayOnlyCategory('VBX / DEMO')).toBe(false);
+    expect(isDisplayOnlyCategory('BON / VB')).toBe(false);
+
+    const row = (id: number, name: string, category: string, location: [number, string]) => ({
+      product_id: [id, name] as const,
+      location_id: location,
+      quantity: 2,
+      available_quantity: 2,
+      product_categ_id: [id, category] as const,
+      product_uom_id: [3, 'Cái'] as const,
+    });
+    const bonap: [number, string] = [165, 'BONAP/Stock'];
+
+    const result = buildCatalog({
+      stock: [
+        { ...row(4001, 'DISPLAY-NO-COMPANY', 'VB / DEMO', bonap) },
+        { ...row(4002, 'DISPLAY-WITH-COMPANY', 'VB / DEMO', bonap), product_company_name: 'Bonario' },
+        // Nhóm con lập thêm về sau, kể cả ở kho vốn không ẩn theo nhóm
+        { ...row(4003, 'DISPLAY-NEW-GROUP', 'VB / DEMO MỚI', [173, 'ACENB/Stock']) },
+        { ...row(4004, 'ORD-DISPLAY', 'VB / DEMO', [157, 'ORDAP/Stock']), product_company_name: 'Ordinaire' },
+        // Tên giống hàng trưng bày nhưng thuộc nhóm bán thật thì vẫn phải hiện
+        { ...row(4005, 'VB-SELLABLE', 'ORD / DEMO', [157, 'ORDAP/Stock']) },
+      ],
+      incoming: [],
+      discontinuedIds: [],
+    });
+
+    expect(result.items.map(item => item.productId)).toEqual([4005]);
+    expect(result.displayOnlyItems.map(item => item.productId).sort()).toEqual([4001, 4002, 4003, 4004]);
+    expect(result.unmatchedCount).toBe(0);
   });
 
   it('gộp hàng đang về theo đợt sớm nhất và đưa vải chưa có tồn vào Kho Vải', () => {

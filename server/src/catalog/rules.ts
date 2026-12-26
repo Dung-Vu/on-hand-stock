@@ -28,6 +28,9 @@ export const WAREHOUSE_MAP: Readonly<Record<string, string>> = {
   Incomming: 'Kho Vải',
 };
 
+// Nhóm gốc chỉ chứa hàng trưng bày. Odoo không có cờ hay nhãn nào khác phân biệt được hàng này với hàng bán.
+const DISPLAY_ONLY_ROOT_CATEGORIES = new Set(['VB']);
+
 const HIDDEN_CATEGORIES = new Set(['BON', 'REM', 'PHUKIEN']);
 const BONAP_VISIBLE_CATEGORIES = new Set([
   'BON / GDT / JP',
@@ -113,6 +116,11 @@ export function shouldHideProduct(productName: string, rawWarehouseName: string)
   }
 
   return false;
+}
+
+export function isDisplayOnlyCategory(rawCategoryName: string): boolean {
+  const root = normalizeCategoryName(rawCategoryName).split(' / ')[0] ?? '';
+  return DISPLAY_ONLY_ROOT_CATEGORIES.has(root);
 }
 
 export function shouldHideCategory(rawCategoryName: string, rawWarehouseName: string): boolean {

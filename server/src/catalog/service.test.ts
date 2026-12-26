@@ -115,7 +115,7 @@ describe('createCatalogService', () => {
   it('không đẩy nhầm hàng Ordinaire sang Bonario khi tra công ty lỗi; dùng lại bản đồ cũ cho món đã biết và báo lỗi cho món chưa biết', async () => {
     let clock = 20_000_000;
     let failCompanyLookup = true;
-    let stockRows: unknown[] = [quant(701, 'VB-SOFA-DEMO', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 5)];
+    let stockRows: unknown[] = [quant(701, 'SOFA-DEMO', [157, 'ORDAP/Stock'], [10, 'OTHER / SOFA'], 5)];
 
     const odoo = createFakeOdoo(async (model, domain) => {
       if (model === 'stock.quant') return stockRows;
@@ -143,8 +143,8 @@ describe('createCatalogService', () => {
     // Tra thành công: 701 là Ordinaire, 702 có company_id=false là chưa gắn -> về Bonario
     failCompanyLookup = false;
     stockRows = [
-      quant(701, 'VB-SOFA-DEMO', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 5),
-      quant(702, 'UNASSIGNED-DEMO', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 3),
+      quant(701, 'SOFA-DEMO', [157, 'ORDAP/Stock'], [10, 'OTHER / SOFA'], 5),
+      quant(702, 'UNASSIGNED-DEMO', [157, 'ORDAP/Stock'], [10, 'OTHER / SOFA'], 3),
     ];
     const warm = await service.getCatalog();
     expect(warm.stale).toBe(false);
@@ -163,7 +163,7 @@ describe('createCatalogService', () => {
     clock += 16 * 60 * 1000;
     stockRows = [
       ...stockRows,
-      quant(703, 'VB-NEW-ORD-ITEM', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 7),
+      quant(703, 'NEW-SOFA-DEMO', [157, 'ORDAP/Stock'], [10, 'OTHER / SOFA'], 7),
     ];
     const fallbackStale = await service.getCatalog();
     expect(fallbackStale.stale).toBe(true);
@@ -180,8 +180,8 @@ describe('createCatalogService', () => {
     const odoo = createFakeOdoo(async (model, domain, options) => {
       if (model === 'stock.quant') {
         return [
-          quant(801, 'ARCHIVED-ORD-ITEM', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 4),
-          quant(802, 'MISSING-ON-ODOO', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 2),
+          quant(801, 'ARCHIVED-ORD-ITEM', [157, 'ORDAP/Stock'], [10, 'OTHER / SOFA'], 4),
+          quant(802, 'MISSING-ON-ODOO', [157, 'ORDAP/Stock'], [10, 'OTHER / SOFA'], 2),
         ];
       }
       if (model === 'stock.move') return [];

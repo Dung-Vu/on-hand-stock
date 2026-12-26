@@ -151,4 +151,54 @@ describe('POST /api/stocktake/sheets/:id/refresh', () => {
     expect(lockedSheet.lines.find(l => l.productId === 107)).toBeUndefined();
     expect(lockedSheet.lines.find(l => l.productId === 102)?.systemQty).toBe(25);
   });
+
+  it('món bị ẩn vì là hàng trưng bày: phiếu cũ giữ số đã đếm và đúng tồn, phiếu mới không có món đó', async () => {
+    const ctx = await setupStocktakeServer();
+    active = ctx;
+    const token = await ctx.tokenFor('counter01', 'CounterPass1');
+    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    const call = async (path: string, method: string, body?: unknown) => {
+      const res = await fetch(`${ctx.baseUrl}/api/stocktake/sheets${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      expect(res.ok).toBe(true);
+      return res.json();
+    };
+
+    const sellable = sampleItem({ productId: 201, name: 'DEMO-SELLABLE', onHand: 10 });
+    const displayCounted = sampleItem({ productId: 202, name: 'DEMO-DISPLAY-A', category: 'VB / DEMO', onHand: 2 });
+    const displayUncounted = sampleItem({ productId: 203, name: 'DEMO-DISPLAY-B', category: 'VB / DEMO', onHand: 4 });
+
+    // Phiếu lập từ trước khi có luật ẩn; dòng của bản cũ không lưu nhóm hàng
+    ctx.setCatalogItems([sellable, displayCounted, displayUncounted]);
+    const sheet = (await call('', 'POST', { month: '2026-11', warehouse: 'BONAP' })) as Sheet;
+    await call(`/${sheet.id}/lines/202`, 'PUT', { countedQty: 1, note: 'vỡ 1' });
+    await ctx.db.query('UPDATE stocktake_lines SET category = NULL WHERE session_id = $1', [sheet.id]);
+
+    ctx.setCatalogItems([sellable]);
+    ctx.setDisplayOnlyItems([
+      displayCounted,
+      { ...displayUncounted, onHand: 3 },
+      sampleItem({ productId: 204, name: 'DEMO-DISPLAY-NEW', category: 'VB / DEMO', onHand: 5 }),
+      sampleItem({ productId: 203, name: 'DEMO-DISPLAY-B', category: 'VB / DEMO', warehouse: 'ORDAP', onHand: 99 }),
+    ]);
+
+    const refreshed = (await call(`/${sheet.id}/refresh`, 'POST')) as Sheet;
+    const byId = new Map(refreshed.lines.map(line => [line.productId, line]));
+    expect([...byId.keys()].sort()).toEqual([201, 202, 203]);
+    expect(byId.get(202)).toMatchObject({ systemQty: 2, countedQty: 1, difference: -1, note: 'vỡ 1' });
+    expect(byId.get(203)).toMatchObject({ systemQty: 3, countedQty: null });
+
+    // Đếm sau khi món đã bị ẩn vẫn so với tồn thật, không phải với 0
+    expect(await call(`/${sheet.id}/lines/203`, 'PUT', { countedQty: 3 })).toMatchObject({
+      systemQty: 3,
+      countedQty: 3,
+      difference: 0,
+    });
+
+    const next = (await call('', 'POST', { month: '2026-12', warehouse: 'BONAP' })) as Sheet;
+    expect(next.lines.map(line => line.productId)).toEqual([201]);
+  });
 });

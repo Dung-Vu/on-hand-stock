@@ -33,8 +33,13 @@ export interface CatalogServiceDeps {
   warn?: (message: string) => void;
 }
 
+/** Bản dùng trong server; route chỉ gửi phần CatalogResponse ra ngoài. */
+export interface CatalogSnapshot extends CatalogResponse {
+  displayOnlyItems: StockItem[];
+}
+
 export interface CatalogService {
-  getCatalog(options?: { forceRefresh?: boolean; maxAgeMs?: number }): Promise<CatalogResponse>;
+  getCatalog(options?: { forceRefresh?: boolean; maxAgeMs?: number }): Promise<CatalogSnapshot>;
 }
 
 const DEFAULT_REFRESH_COOLDOWN_MS = 15_000;
@@ -52,7 +57,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
   const companyChunkSize = deps.companyChunkSize ?? COMPANY_CHUNK_SIZE;
   const monitorIds = deps.monitorVariantIds ?? [];
 
-  const cache = new MemoryCache<StockItem[]>({
+  const cache = new MemoryCache<Pick<CatalogSnapshot, 'items' | 'displayOnlyItems'>>({
     ttlMs: deps.ttlMs,
     maxStaleMs: deps.maxStaleMs,
     now,
@@ -138,7 +143,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
     return map;
   }
 
-  async function loadFromOdoo(): Promise<StockItem[]> {
+  async function loadFromOdoo(): Promise<Pick<CatalogSnapshot, 'items' | 'displayOnlyItems'>> {
     lastOdooFetchAt = now();
 
     const [rawStock, rawMoves, taggedDiscontinued] = await Promise.all([
@@ -205,7 +210,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
     const discontinuedIds = new Set<number>(taggedDiscontinued.map(product => product.id));
     for (const id of monitorIds) discontinuedIds.add(id);
 
-    const { items, unmatchedCount } = buildCatalog({
+    const { items, displayOnlyItems, unmatchedCount } = buildCatalog({
       stock: rawStock.map(attachCompany),
       incoming: filteredIncoming.map(attachCompany),
       discontinuedIds,
@@ -215,18 +220,18 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
       warn(`[Catalog] Bỏ qua ${unmatchedCount} sản phẩm không thuộc công ty nào`);
     }
 
-    return items;
+    return { items, displayOnlyItems };
   }
 
   return {
     async getCatalog(
       options: { forceRefresh?: boolean; maxAgeMs?: number } = {}
-    ): Promise<CatalogResponse> {
+    ): Promise<CatalogSnapshot> {
       const forceRefresh = Boolean(options.forceRefresh);
       if (forceRefresh && lastOdooFetchAt !== null && now() - lastOdooFetchAt < refreshCooldownMs) {
         const cached = cache.peek();
         if (cached) {
-          return { items: cached.value, fetchedAt: cached.fetchedAt, stale: cached.stale };
+          return { ...cached.value, fetchedAt: cached.fetchedAt, stale: cached.stale };
         }
       }
 
@@ -235,7 +240,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
         maxAgeMs: options.maxAgeMs,
       });
       return {
-        items: snapshot.value,
+        ...snapshot.value,
         fetchedAt: snapshot.fetchedAt,
         stale: snapshot.stale,
       };

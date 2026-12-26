@@ -20,7 +20,8 @@ export async function resolveCountSystemQty(
         return undefined;
       }
     }
-    const item = catalog.items.find(
+    // Tra cả hàng trưng bày: phiếu cũ có món đó mà coi như hết hàng thì chênh lệch sẽ sai
+    const item = [...catalog.items, ...catalog.displayOnlyItems].find(
       candidate => candidate.warehouse === warehouse && candidate.productId === productId
     );
     return { qty: item ? item.onHand : 0, fetchedAt: catalog.fetchedAt };
@@ -50,6 +51,10 @@ export async function fetchWarehouseForRefresh(
       if (item.warehouse !== warehouse) continue;
       qtyByProduct.set(item.productId, item.onHand);
       if (item.onHand > 0) positiveItems.push(item);
+    }
+    // Không thêm hàng trưng bày vào phiếu, nhưng dòng đã có sẵn vẫn giữ đúng tồn thay vì tụt về 0
+    for (const item of catalog.displayOnlyItems) {
+      if (item.warehouse === warehouse) qtyByProduct.set(item.productId, item.onHand);
     }
     return { positiveItems, qtyByProduct, fetchedAt: catalog.fetchedAt };
   } catch (error) {

@@ -37,8 +37,8 @@ async function withServer(
   const db = overrides.db ?? createUnavailableDb();
   const ensureMigrated = overrides.ensureMigrated ?? createMigrator(db);
   const catalogService: CatalogService = overrides.catalogService ?? {
-    async getCatalog(): Promise<CatalogResponse> {
-      return { items: [], fetchedAt: '2026-01-01T00:00:00.000Z', stale: false };
+    async getCatalog() {
+      return { items: [], displayOnlyItems: [], fetchedAt: '2026-01-01T00:00:00.000Z', stale: false };
     },
   };
   const authService =
@@ -134,6 +134,23 @@ describe('createApp', () => {
               status: 'in',
             },
           ],
+          displayOnlyItems: [
+            {
+              key: 'BONAP|VB / DEMO|2',
+              productId: 2,
+              name: 'DISPLAY-DEMO',
+              company: 'bonario',
+              warehouse: 'BONAP',
+              category: 'VB / DEMO',
+              unit: 'Cái',
+              onHand: 2,
+              available: 2,
+              incoming: null,
+              lots: [],
+              discontinued: false,
+              status: 'in',
+            },
+          ],
           fetchedAt: '2026-05-01T00:00:00.000Z',
           stale: false,
         };
@@ -143,7 +160,10 @@ describe('createApp', () => {
     await withServer({ catalogService }, async baseUrl => {
       const ok = await fetch(`${baseUrl}/api/catalog?refresh=1`);
       expect(ok.status).toBe(200);
-      expect(((await ok.json()) as CatalogResponse).items).toHaveLength(1);
+      const okBody = (await ok.json()) as CatalogResponse;
+      expect(okBody.items).toHaveLength(1);
+      // Hàng trưng bày chỉ dùng trong server, không được lọt ra API
+      expect(Object.keys(okBody).sort()).toEqual(['fetchedAt', 'items', 'stale']);
       expect(refreshFlags).toEqual([true]);
 
       failWith = new OdooError('secret odoo traceback 429', 'ODOO_RATE_LIMIT', {

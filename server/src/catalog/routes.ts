@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import type { ApiError } from '../../../shared/catalog.ts';
+import type { ApiError, CatalogResponse } from '../../../shared/catalog.ts';
 import { OdooError } from '../odoo/client.ts';
 import type { CatalogService } from './service.ts';
 
@@ -48,8 +48,9 @@ export function createCatalogRouter(service: CatalogService): Router {
   router.get('/', async (req, res) => {
     const forceRefresh = req.query.refresh === '1';
     try {
-      const catalog = await service.getCatalog({ forceRefresh });
-      res.json(catalog);
+      const { items, fetchedAt, stale } = await service.getCatalog({ forceRefresh });
+      const body: CatalogResponse = { items, fetchedAt, stale };
+      res.json(body);
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error(`[Catalog] Lỗi tải dữ liệu từ Odoo: ${detail}`);

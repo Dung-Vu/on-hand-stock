@@ -8,7 +8,7 @@ function makeStockRows(count: number) {
     location_id: [157, 'ORDAP/Stock'],
     quantity: 5,
     available_quantity: 5,
-    product_categ_id: [10, 'VB / SOFA'],
+    product_categ_id: [10, 'OTHER / SOFA'],
     product_uom_id: [1, 'Cái'],
   }));
 }

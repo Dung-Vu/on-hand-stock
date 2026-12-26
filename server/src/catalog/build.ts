@@ -4,6 +4,7 @@ import {
   computeStockStatus,
   formatCategoryName,
   formatWarehouseName,
+  isDisplayOnlyCategory,
   matchCompanies,
   resolveRawWarehouseName,
   shouldHideCategory,
@@ -135,6 +136,7 @@ export function buildCatalog(input: RawCatalogInput): BuildCatalogResult {
   }
 
   const items: StockItem[] = [];
+  const displayOnlyItems: StockItem[] = [];
   let unmatchedCount = 0;
 
   for (const product of grouped.values()) {
@@ -159,8 +161,10 @@ export function buildCatalog(input: RawCatalogInput): BuildCatalogResult {
     const lots = Array.from(product.lots).sort();
     const status = computeStockStatus(onHand, available, incomingQty, product.unit);
 
+    const target = isDisplayOnlyCategory(product.rawCategory) ? displayOnlyItems : items;
+
     for (const company of companies) {
-      items.push({
+      target.push({
         key: `${warehouse}|${category}|${product.productId}`,
         productId: product.productId,
         name: product.productName,
@@ -185,5 +189,5 @@ export function buildCatalog(input: RawCatalogInput): BuildCatalogResult {
       ) || a.productId - b.productId
   );
 
-  return { items, unmatchedCount };
+  return { items, displayOnlyItems, unmatchedCount };
 }

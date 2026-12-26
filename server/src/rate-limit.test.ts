@@ -2,7 +2,6 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import bcrypt from 'bcrypt';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { CatalogResponse } from '../../shared/catalog.ts';
 import type { LoginResponse } from '../../shared/stocktake.ts';
 import { createApp } from './app.ts';
 import { createAuthMiddleware } from './auth/middleware.ts';
@@ -26,8 +25,8 @@ async function startRateLimitServer(options: { apiRateLimitMax?: number; userRat
   );
 
   const catalogService: CatalogService = {
-    async getCatalog(): Promise<CatalogResponse> {
-      return { items: [], fetchedAt: '2026-01-01T00:00:00.000Z', stale: false };
+    async getCatalog() {
+      return { items: [], displayOnlyItems: [], fetchedAt: '2026-01-01T00:00:00.000Z', stale: false };
     },
   };
   const authService = createAuthService({ db, jwtSecret: 'rl-secret', saltRounds: 4 });

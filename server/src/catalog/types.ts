@@ -39,6 +39,8 @@ export interface RawCatalogInput {
 
 export interface BuildCatalogResult {
   items: StockItem[];
+  /** Hàng trưng bày: không hiện, không vào phiếu mới; chỉ để phiếu kiểm kho đã có món đó tra đúng tồn */
+  displayOnlyItems: StockItem[];
   unmatchedCount: number;
 }
 

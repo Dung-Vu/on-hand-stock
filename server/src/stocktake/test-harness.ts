@@ -2,12 +2,12 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import bcrypt from 'bcrypt';
 import express from 'express';
-import type { CatalogResponse, StockItem } from '../../../shared/catalog.ts';
+import type { StockItem } from '../../../shared/catalog.ts';
 import type { LoginResponse } from '../../../shared/stocktake.ts';
 import { createAuthMiddleware } from '../auth/middleware.ts';
 import { createAuthRouter } from '../auth/routes.ts';
 import { createAuthService } from '../auth/service.ts';
-import type { CatalogService } from '../catalog/service.ts';
+import type { CatalogService, CatalogSnapshot } from '../catalog/service.ts';
 import { createMigrator, runMigrations } from '../db/migrate.ts';
 import { createTestDb } from '../db/pglite-helper.ts';
 import { createStocktakeRouter } from './routes.ts';
@@ -45,16 +45,18 @@ export async function setupStocktakeServer() {
     sampleItem({ productId: 103, name: 'DEMO-ZERO-C', onHand: 0, available: 0, status: 'out' }),
     sampleItem({ productId: 104, name: 'DEMO-OTHER-WH', warehouse: 'ORDAP', onHand: 5 }),
   ];
+  let displayOnlyItems: StockItem[] = [];
   let catalogMode: 'ok' | 'stale' | 'throw' = 'ok';
   let catalogFetchedAt: string | null = null;
   const seenMaxAges: Array<number | undefined> = [];
 
   const catalogService: CatalogService = {
-    async getCatalog(options): Promise<CatalogResponse> {
+    async getCatalog(options): Promise<CatalogSnapshot> {
       seenMaxAges.push(options?.maxAgeMs);
       if (catalogMode === 'throw') throw new Error('Odoo offline');
       return {
         items: catalogItems,
+        displayOnlyItems,
         fetchedAt: catalogFetchedAt ?? new Date().toISOString(),
         stale: catalogMode === 'stale',
       };
@@ -97,6 +99,9 @@ export async function setupStocktakeServer() {
     seenMaxAges,
     setCatalogItems(items: StockItem[]) {
       catalogItems = items;
+    },
+    setDisplayOnlyItems(items: StockItem[]) {
+      displayOnlyItems = items;
     },
     setCatalogMode(mode: 'ok' | 'stale' | 'throw') {
       catalogMode = mode;
