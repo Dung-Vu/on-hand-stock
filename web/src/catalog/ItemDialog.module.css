@@ -1,19 +1,23 @@
+/* Một ngăn khay nhấc ra: vỏ sơn, gờ đậm và chỉ vàng như vỏ khay ngoài trang. */
 .dialog {
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  padding: 0;
-  border: 0;
-  border-radius: 16px;
-  background: var(--giay);
-  color: var(--muc);
-  overflow: hidden;
+  width: min(920px, calc(100vw - 48px));
+  max-height: min(680px, calc(100dvh - 48px));
   margin: auto;
+  padding: 24px;
+  border: 0;
+  background: var(--son);
+  box-shadow:
+    inset 0 0 0 4px var(--go),
+    inset 0 0 0 5px var(--vang),
+    0 24px 60px rgb(20 10 5 / 45%);
+  color: var(--nga);
+  overflow: hidden;
 }
 
 /* Chỉ đặt display khi mở để không đè trạng thái đóng mặc định của phần tử <dialog>. */
 .dialog[open] {
   display: flex;
-  flex-direction: column;
+  gap: 28px;
 }
 
 .dialog:modal {
@@ -26,201 +30,462 @@
 }
 
 .dialog::backdrop {
-  background: rgba(29, 25, 22, 0.65);
-  overflow: hidden;
+  background: rgb(24 16 12 / 62%);
   overscroll-behavior: contain;
 }
 
-.header {
-  position: relative;
-  background: var(--band);
-  color: #ffffff;
-  padding: 22px 120px 20px 26px;
-  overflow: hidden;
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: lift 0.16s ease-out;
+  }
+}
+
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.summary {
+  container-type: inline-size;
+  display: flex;
+  flex: 0 0 348px;
+  flex-direction: column;
+  padding: 4px 0 0 6px;
+  overflow-y: auto;
+}
+
+.category {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font: 700 19px/24px var(--display);
+}
+
+.lat {
   flex: none;
-}
-
-.headerPlain {
-  padding-right: 26px;
-}
-
-.headerFlower {
-  position: absolute;
-  right: -14px;
-  top: -22px;
+  width: 132px;
+  height: 24px;
 }
 
 .title {
-  margin: 0;
-  font: 700 19px/1.35 var(--body);
+  margin: 18px 0 24px;
+  font-size: 23px;
+  font-weight: 450;
+  line-height: 1.32;
   overflow-wrap: anywhere;
 }
 
-.subtitle {
-  margin: 7px 0 0;
+.title b {
+  font-weight: 700;
+}
+
+.prefix {
+  font-weight: 400;
+}
+
+.stock,
+.stats {
+  margin: 0;
+}
+
+.stock {
+  margin-top: auto;
+}
+
+.stock dt {
   font-size: 14px;
-  opacity: 0.92;
+  line-height: 20px;
 }
 
-.content {
-  padding: 22px 26px;
-  overflow-y: auto;
-  flex: 1 1 auto;
+.stock dd {
+  margin: 0;
 }
 
-.big {
+.warehouse {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.available {
+  margin-top: 16px;
+}
+
+/* Số dài thì tự nhỏ lại để số và đơn vị luôn nằm gọn trong ngăn. */
+.available dd {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
+  align-items: last baseline;
+  gap: 9px;
+  margin-top: -6px;
+  font-family: var(--display);
+  white-space: nowrap;
 }
 
-.bigValue {
-  font: 700 50px/1 var(--display);
-  color: var(--band);
-  font-variant-numeric: tabular-nums;
+.available b {
+  font-size: min(116px, calc(78cqi / (var(--digits) * 0.52)));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  /* Piazzolla khai báo chiều cao chữ lớn hơn dòng; không cắt thì cột này tự sinh thanh cuộn thừa. */
+  overflow: clip;
+  padding-right: 0.04em;
 }
 
-.meter {
-  height: 12px;
-  border-radius: 4px;
-  background: repeating-linear-gradient(135deg, #6A4A8C 0 4px, #8f74ab 4px 8px);
-  margin: 16px 0 10px;
-  overflow: hidden;
+.available dd span {
+  font-size: 22px;
+  font-weight: 600;
 }
 
-.meterFill {
-  display: block;
-  height: 100%;
-  background: var(--con);
+.tray {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--mat);
+  box-shadow: var(--gon);
+  color: var(--muc);
 }
 
+.details {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.details:focus-visible {
+  outline-offset: -3px;
+}
+
+.details > * {
+  flex: 0 0 auto;
+}
+
+/* Món ít thông tin: các ô số tự cao lên lấp đầy ngăn thay vì để trống nửa dưới. */
 .stats {
   display: grid;
-  grid-template-columns: auto 1fr auto 1fr;
-  gap: 8px 16px;
-  margin: 10px 0 0;
+  flex: 1 0 auto;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border-bottom: 1px solid var(--ke);
+}
+
+.stats > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 20px 15px;
+}
+
+.stats > div + div {
+  border-left: 1px solid var(--ke);
 }
 
 .stats dt {
   color: var(--phu);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .stats dd {
   margin: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 36px;
+  letter-spacing: -0.01em;
+}
+
+/* Chỉ có vài con số thì số to hẳn lên, hộp không trông như thiếu dữ liệu. */
+.details:not(:has(section)) dd {
+  font-size: 38px;
+  line-height: 46px;
+}
+
+.discontinued {
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--ke);
+  font-weight: 650;
 }
 
 .sectionTitle {
-  margin: 20px 0 0;
-  font: 700 14px/1.3 var(--body);
+  margin: 0;
+  padding: 11px 20px 9px;
+  background: var(--giay);
+  color: var(--dam);
+  font: 700 18px/20px var(--display);
+}
+
+.others {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.others th,
+.others td {
+  padding: 0 20px;
+  text-align: right;
+}
+
+.others th:first-child {
+  text-align: left;
+}
+
+.others thead th {
+  height: 34px;
+  color: var(--phu);
+  font-size: 13.5px;
+  font-weight: 550;
+}
+
+.others tbody tr {
+  position: relative;
+  border-top: 1px solid var(--ke);
+}
+
+.others tbody tr:hover {
+  background: var(--giay);
+}
+
+.others tbody th,
+.others tbody td {
+  height: 44px;
+  font-weight: 400;
+}
+
+.others tbody td:nth-child(2) {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.others tbody td:last-child {
+  color: var(--phu);
+}
+
+.others button {
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--phu);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* Bấm đâu trên dòng cũng sang kho đó, nhưng chỉ có một nút thật cho bàn phím. */
+.others button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.others button:focus-visible {
+  outline: none;
+}
+
+.others button:focus-visible::after {
+  outline: 3px solid var(--son);
+  outline-offset: -3px;
 }
 
 .lots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-  max-height: 184px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.lotTag {
-  font-size: 13px;
-  padding: 4px 9px;
-  border: 1px dashed #b9bcae;
-  border-radius: 5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.otherList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 0 16px;
+  margin: 0;
+  padding: 8px 20px 14px;
   list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
-.otherBtn {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--vien);
-  background: var(--nep);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  font-size: 14px;
-}
-
-.otherBtn:hover {
-  border-color: var(--band);
-}
-
-.otherQty {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.lots li {
+  padding: 4px 0;
+  font-size: 14.5px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 }
 
 .actions {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 26px 24px;
   flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ke);
+}
+
+.actions span {
+  margin-right: auto;
+  padding-left: 4px;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.copyError {
+  color: var(--son);
 }
 
 .btn {
   min-height: 44px;
-  padding: 0 18px;
-  border-radius: 10px;
-  font-weight: 600;
-  border: 1px solid var(--vien);
-  background: #ffffff;
+  padding: 0 20px;
+  border: 1px solid var(--phu);
+  border-radius: 3px;
+  background: var(--mat);
+  font-weight: 650;
+}
+
+.btn:hover {
+  background: var(--giay);
 }
 
 .primary {
-  background: var(--band);
-  border-color: var(--band);
-  color: #ffffff;
+  border-color: var(--go);
+  background: var(--go);
+  color: var(--nga);
 }
 
-.copyStatus {
-  font-size: 13.5px;
-  color: var(--con);
-  font-weight: 500;
+.primary:hover {
+  background: var(--son);
 }
 
-.copyError {
-  color: var(--loi);
+/* Phần lớn món chỉ có mỗi số tồn: hộp hẹp lại, không để một ngăn trắng rộng quanh một con số. */
+@media (min-width: 760px) {
+  .dialog:not(:has(section, .stats > div + div)) {
+    width: 664px;
+  }
+
+  .details:not(:has(section, .stats > div + div)) dd {
+    font: 800 64px/64px var(--display);
+    letter-spacing: -0.03em;
+  }
+
+  /* Hàng nút không còn chỗ cho lời báo đã chép: đặt lên ngay trên hàng nút. */
+  .dialog:not(:has(section, .stats > div + div)) .actions span {
+    position: absolute;
+    right: 16px;
+    bottom: 100%;
+    padding: 0 0 8px;
+  }
 }
 
-@media (max-width: 520px) {
-  .header {
-    padding: 18px 98px 16px 20px;
+@media (max-width: 759px) {
+  .dialog {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 32px);
+    padding: 17px;
   }
 
-  .headerPlain {
-    padding-right: 20px;
+  .dialog[open] {
+    flex-direction: column;
+    gap: 17px;
   }
 
-  .content {
-    padding: 18px 20px;
+  .summary {
+    flex: none;
+    max-height: 45dvh;
+    padding: 0;
   }
 
-  .stats {
-    gap: 8px 12px;
+  .category {
+    font-size: 17px;
+  }
+
+  .lat {
+    width: 99px;
+    height: 18px;
+  }
+
+  .title {
+    margin: 10px 0 12px;
+    font-size: 18px;
+  }
+
+  .stock {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+  }
+
+  .available {
+    margin: 0;
+  }
+
+  .available b {
+    font-size: min(72px, calc(60cqi / (var(--digits) * 0.52)));
+  }
+
+  .warehouse {
+    font-size: 18px;
+  }
+
+  .tray {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .stats > div {
+    padding: 9px 14px 10px;
+  }
+
+  .stats dd,
+  .details:not(:has(section)) dd {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .discontinued,
+  .sectionTitle {
+    padding-inline: 14px;
+  }
+
+  .others th,
+  .others td {
+    padding-inline: 14px;
+  }
+
+  .lots {
+    grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+    gap: 0 12px;
+    padding-inline: 14px;
+  }
+
+  .lots li {
+    font-size: 14px;
   }
 
   .actions {
-    padding: 0 20px 20px;
-    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+}
+
+/* Điện thoại xoay ngang: đủ rộng cho hai cột nhưng rất thấp. */
+@media (min-width: 760px) and (max-height: 480px) {
+  .dialog {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .title {
+    margin: 8px 0 12px;
+    font-size: 18px;
+  }
+
+  .stock {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .available {
+    margin: 0;
+  }
+
+  .available b {
+    font-size: min(72px, calc(60cqi / (var(--digits) * 0.52)));
   }
 }

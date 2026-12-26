@@ -1,168 +1,133 @@
-import { useId } from 'react';
 import type { StockStatus } from '@shared/catalog';
-import type { CategoryOption, StatusOption } from './select';
+import type { AppUrlState } from '../url-state';
+import { StatusIcon } from './StatusIcon';
+import type { CatalogSelection } from './select';
 import styles from './FilterBar.module.css';
 
+const DISCONTINUED = 'ngung';
+
+export type FilterPatch = Partial<
+  Pick<AppUrlState, 'warehouse' | 'category' | 'status' | 'discontinued' | 'q'>
+>;
+
 export interface FilterBarProps {
-  categories: readonly CategoryOption[];
-  activeCategory: string;
-  statusCounts: readonly StatusOption[];
-  activeStatus: StockStatus | '';
-  discontinuedCount: number;
-  discontinuedOnly: boolean;
-  updatedLabel: string;
+  selection: CatalogSelection;
+  category: string;
+  status: StockStatus | '';
+  discontinued: boolean;
+  updatedAt: string;
   refreshing: boolean;
-  exporting: boolean;
-  hasRows: boolean;
-  onCategoryChange: (category: string) => void;
-  onStatusChange: (status: StockStatus | '') => void;
-  onDiscontinuedToggle: (next: boolean) => void;
+  onChange: (patch: FilterPatch) => void;
   onRefresh: () => void;
-  onExport: () => void;
-  onPrint: () => void;
 }
 
-const DISCONTINUED_OPTION = '__discontinued__';
-
 export function FilterBar({
-  categories,
-  activeCategory,
-  statusCounts,
-  activeStatus,
-  discontinuedCount,
-  discontinuedOnly,
-  updatedLabel,
+  selection,
+  category,
+  status,
+  discontinued,
+  updatedAt,
   refreshing,
-  exporting,
-  hasRows,
-  onCategoryChange,
-  onStatusChange,
-  onDiscontinuedToggle,
+  onChange,
   onRefresh,
-  onExport,
-  onPrint,
 }: FilterBarProps) {
-  const catSelectId = useId();
-  const statusSelectId = useId();
-  const showDiscontinuedChip = discontinuedCount > 0 || discontinuedOnly;
-
-  const mobileStatusValue = discontinuedOnly ? DISCONTINUED_OPTION : activeStatus;
-
-  const handleMobileStatusChange = (value: string) => {
-    if (value === DISCONTINUED_OPTION) {
-      onStatusChange('');
-      onDiscontinuedToggle(true);
-    } else {
-      onDiscontinuedToggle(false);
-      onStatusChange(value as StockStatus | '');
-    }
-  };
+  const { categories, statusCounts, statusTotal, discontinuedCount } = selection;
+  const hasDiscontinued = discontinuedCount > 0 || discontinued;
 
   return (
     <div className={styles.bar} data-print="hide">
-      <label className="sr-only" htmlFor={catSelectId}>
-        Lọc theo nhóm hàng
-      </label>
       <select
-        id={catSelectId}
-        className={styles.select}
-        value={activeCategory}
-        onChange={(event) => onCategoryChange(event.target.value)}
+        className={styles.categorySelect}
+        aria-label="Nhóm hàng"
+        value={category}
+        onChange={(event) => onChange({ category: event.target.value })}
       >
-        <option value="">Tất cả nhóm hàng</option>
-        {categories.map((cat) => (
-          <option key={cat.name} value={cat.name}>
-            {cat.label} ({cat.count})
+        <option value="">Mọi nhóm hàng</option>
+        {categories.map(({ name, label, count }) => (
+          <option key={name} value={name}>
+            {label} ({count})
           </option>
         ))}
       </select>
 
-      <label className="sr-only" htmlFor={statusSelectId}>
-        Lọc theo tình trạng
-      </label>
       <select
-        id={statusSelectId}
-        className={styles.select}
-        value={mobileStatusValue}
-        onChange={(event) => handleMobileStatusChange(event.target.value)}
+        className={styles.statusSelect}
+        aria-label="Tình trạng"
+        value={discontinued ? DISCONTINUED : status}
+        onChange={(event) => {
+          const { value } = event.target;
+          onChange(
+            value === DISCONTINUED
+              ? { status: '', discontinued: true }
+              : { status: value as StockStatus | '', discontinued: false }
+          );
+        }}
       >
         <option value="">Mọi tình trạng</option>
-        {statusCounts.map((st) => (
-          <option key={st.status} value={st.status}>
-            {st.label} ({st.count})
+        {statusCounts.map((option) => (
+          <option key={option.status} value={option.status}>
+            {option.label} ({option.count})
           </option>
         ))}
-        {showDiscontinuedChip ? (
-          <option value={DISCONTINUED_OPTION}>Ngưng sản xuất ({discontinuedCount})</option>
+        {hasDiscontinued ? (
+          <option value={DISCONTINUED}>Ngưng sản xuất ({discontinuedCount})</option>
         ) : null}
       </select>
 
-      <button
-        type="button"
-        className={`${styles.chip} ${styles.desktopOnly}`}
-        aria-pressed={activeStatus === '' && !discontinuedOnly}
-        onClick={() => {
-          onStatusChange('');
-          onDiscontinuedToggle(false);
-        }}
-      >
-        Tất cả
-      </button>
-
-      {statusCounts.map((st) => (
-        <button
-          key={st.status}
-          type="button"
-          className={`${styles.chip} ${styles.desktopOnly}`}
-          aria-pressed={activeStatus === st.status}
-          onClick={() => onStatusChange(activeStatus === st.status ? '' : st.status)}
-        >
-          {st.label} {st.count}
-        </button>
-      ))}
-
-      {showDiscontinuedChip ? (
+      <div className={styles.chips} role="group" aria-label="Tình trạng">
         <button
           type="button"
-          className={`${styles.chip} ${styles.desktopOnly}`}
-          aria-pressed={discontinuedOnly}
-          onClick={() => onDiscontinuedToggle(!discontinuedOnly)}
+          aria-pressed={status === '' && !discontinued}
+          onClick={() => onChange({ status: '', discontinued: false })}
         >
-          Ngưng sản xuất{discontinuedCount > 0 ? ` ${discontinuedCount}` : ''}
+          Tất cả<span>{statusTotal}</span>
         </button>
-      ) : null}
+        {statusCounts.map((option) => (
+          <button
+            key={option.status}
+            type="button"
+            aria-pressed={status === option.status}
+            onClick={() => onChange({ status: status === option.status ? '' : option.status })}
+          >
+            <StatusIcon status={option.status} className={styles[option.status]} />
+            {option.label}
+            <span>{option.count}</span>
+          </button>
+        ))}
+        {hasDiscontinued ? (
+          <button
+            type="button"
+            aria-pressed={discontinued}
+            onClick={() => onChange({ discontinued: !discontinued })}
+          >
+            Ngưng sản xuất<span>{discontinuedCount}</span>
+          </button>
+        ) : null}
+      </div>
 
-      <span className={`${styles.spacer} ${styles.desktopOnly}`} />
+      <Freshness
+        className={styles.freshness}
+        updatedAt={updatedAt}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+      />
+    </div>
+  );
+}
 
-      {updatedLabel ? (
-        <span className={`${styles.time} ${styles.desktopOnly}`}>{updatedLabel}</span>
-      ) : null}
+export interface FreshnessProps {
+  className?: string | undefined;
+  updatedAt: string;
+  refreshing: boolean;
+  onRefresh: () => void;
+}
 
-      <button
-        type="button"
-        className={`${styles.link} ${styles.desktopOnly}`}
-        disabled={refreshing}
-        aria-busy={refreshing}
-        onClick={onRefresh}
-      >
+export function Freshness({ className, updatedAt, refreshing, onRefresh }: FreshnessProps) {
+  return (
+    <div className={className} data-print="hide">
+      <span>Cập nhật {updatedAt}</span>
+      <button type="button" disabled={refreshing} aria-busy={refreshing} onClick={onRefresh}>
         {refreshing ? 'Đang tải…' : 'Tải lại'}
-      </button>
-      <button
-        type="button"
-        className={`${styles.link} ${styles.desktopOnly}`}
-        disabled={!hasRows || exporting}
-        aria-busy={exporting}
-        onClick={onExport}
-      >
-        {exporting ? 'Đang xuất…' : 'Xuất Excel'}
-      </button>
-      <button
-        type="button"
-        className={`${styles.link} ${styles.desktopOnly}`}
-        disabled={!hasRows}
-        onClick={onPrint}
-      >
-        In
       </button>
     </div>
   );

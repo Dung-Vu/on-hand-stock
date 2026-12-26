@@ -10,6 +10,10 @@ export interface EmptyStateProps {
   onClearFilters: () => void;
 }
 
+function warehouseTitle(warehouse: string): string {
+  return /^kho\s/i.test(warehouse) ? warehouse : `Kho ${warehouse}`;
+}
+
 export function EmptyState({
   warehouse,
   q,
@@ -18,40 +22,26 @@ export function EmptyState({
   onSearchAllWarehouses,
   onClearFilters,
 }: EmptyStateProps) {
-  const trimmedQ = q.trim();
-  const hasOtherMatches = Boolean(warehouse && trimmedQ && otherWarehouseMatches > 0);
-  const warehouseTitle = warehouse
-    ? /^kho\s/i.test(warehouse)
-      ? warehouse
-      : `Kho ${warehouse}`
-    : '';
+  const query = q.trim();
+  const inOtherWarehouses = Boolean(warehouse && query && otherWarehouseMatches > 0);
 
-  let title = 'Không có sản phẩm phù hợp';
-  let description = 'Thử bỏ bớt bộ lọc đang chọn.';
-  let actionLabel = 'Xem tất cả';
-  let onAction = onClearFilters;
-
-  if (hasOtherMatches) {
-    title = `${warehouseTitle} không có “${trimmedQ}”`;
-    description = `Có ${otherWarehouseMatches} món khớp ở kho khác.`;
-    actionLabel = 'Tìm ở tất cả kho';
-    onAction = onSearchAllWarehouses;
-  } else if (trimmedQ) {
-    title = warehouseTitle
-      ? `${warehouseTitle} không có “${trimmedQ}”`
-      : `Không tìm thấy “${trimmedQ}”`;
-    description = 'Thử từ khoá ngắn hơn hoặc kiểm tra lại bộ lọc.';
-    actionLabel = 'Xoá bộ lọc';
-    onAction = onClearFilters;
+  let sentence = 'Không có món nào hợp với bộ lọc đang chọn.';
+  if (inOtherWarehouses) {
+    sentence = `${warehouseTitle(warehouse)} không có “${query}”, nhưng kho khác có.`;
+  } else if (query) {
+    sentence = `Không thấy món nào khớp “${query}”.`;
   }
 
   return (
-    <div className={styles.empty}>
+    <div className={styles.empty} role="status">
       {isTet ? <BanhChung /> : null}
-      <h3>{title}</h3>
-      <p>{description}</p>
-      <button type="button" className={styles.button} onClick={onAction}>
-        {actionLabel}
+      <p className={styles.sentence}>{sentence}</p>
+      <button
+        type="button"
+        className={styles.button}
+        onClick={inOtherWarehouses ? onSearchAllWarehouses : onClearFilters}
+      >
+        {inOtherWarehouses ? 'Tìm ở mọi kho' : 'Xem tất cả'}
       </button>
     </div>
   );

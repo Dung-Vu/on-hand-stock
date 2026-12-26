@@ -1,0 +1,135 @@
+.panel {
+  position: relative;
+  align-self: center;
+  width: 528px;
+  max-width: 100%;
+  height: 116px;
+  overflow: hidden;
+  background: var(--giay);
+  box-shadow: var(--gon);
+  color: var(--muc);
+}
+
+.branch {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Không tải được cành hoa: một sợi lạt lớn luồn ra từ gờ khung bên phải. */
+.fallback {
+  position: absolute;
+  right: 0;
+  top: calc(50% - 19px);
+  width: 209px;
+  height: 38px;
+}
+
+.countdown,
+.words {
+  position: absolute;
+  margin: 0;
+  font-family: var(--display);
+}
+
+.countdown {
+  left: 16px;
+  bottom: 12px;
+  display: flex;
+  align-items: last baseline;
+  gap: 14px;
+}
+
+.countdown strong {
+  font-size: 124px;
+  font-weight: 800;
+  line-height: 116px;
+  letter-spacing: -0.035em;
+  color: var(--son);
+}
+
+.countdown > span {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.words {
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.words strong {
+  display: block;
+  font-size: 62px;
+  font-weight: 800;
+  line-height: 56px;
+  letter-spacing: -0.025em;
+  word-spacing: 0.13em;
+  white-space: nowrap;
+  color: var(--son);
+}
+
+.words strong.greeting {
+  font-size: 50px;
+  line-height: 50px;
+}
+
+.words > span {
+  display: block;
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+@media (max-width: 1663px) {
+  .panel {
+    width: 424px;
+    height: 104px;
+  }
+
+  .fallback {
+    top: calc(50% - 13px);
+    width: 143px;
+    height: 26px;
+  }
+
+  .countdown {
+    left: 14px;
+    bottom: 7px;
+    gap: 12px;
+  }
+
+  .countdown strong {
+    font-size: 100px;
+    line-height: 104px;
+  }
+
+  .countdown > span {
+    font-size: 17px;
+    line-height: 19px;
+  }
+
+  .words {
+    left: 14px;
+  }
+
+  .words strong {
+    font-size: 50px;
+    line-height: 46px;
+  }
+
+  .words strong.greeting {
+    font-size: 41px;
+    line-height: 43px;
+  }
+
+  .words > span {
+    font-size: 19px;
+    line-height: 22px;
+  }
+}

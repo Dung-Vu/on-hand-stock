@@ -1,57 +1,90 @@
+.rail {
+  position: sticky;
+  align-self: start;
+  padding: 12px 0 14px;
+  background: var(--nen);
+  box-shadow: var(--gon);
+}
+
 .rail h2 {
-  font: 700 14px/1 var(--body);
-  margin: 9px 0 12px;
-}
-
-.list {
-  list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 6px 16px 10px;
+  color: var(--dam);
+  font: 650 19px/1.2 var(--display);
 }
 
-.button {
+.rail button {
   display: flex;
-  width: 100%;
+  align-items: center;
   justify-content: space-between;
-  align-items: baseline;
   gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 16px;
   text-align: left;
-  padding: 7px 10px;
-  margin-left: -10px;
-  border-radius: 8px;
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.35;
 }
 
-.button:hover {
-  background: color-mix(in srgb, var(--band) 8%, transparent);
+.rail button:hover {
+  background: var(--giay);
+}
+
+.rail button:focus-visible {
+  outline-offset: -3px;
 }
 
 .count {
   color: var(--phu);
-  font-variant-numeric: tabular-nums;
-  flex: none;
+  font-size: 13.5px;
 }
 
-.button[aria-pressed='true'] {
-  background: var(--band);
-  color: #ffffff;
-  font-weight: 600;
+.rail [aria-pressed='true'] {
+  background: var(--giay);
+  color: var(--dam);
+  font-weight: 700;
 }
 
-.button[aria-pressed='true'] .count {
-  color: #ffffff;
+.rail [aria-pressed='true'] .count {
+  color: inherit;
 }
 
-@media (pointer: coarse) {
-  .button {
-    min-height: 44px;
-    align-items: center;
+.rail i {
+  display: block;
+  width: 58%;
+  height: 10px;
+  margin: 12px 16px;
+  border-radius: 2px;
+  background: var(--ke);
+}
+
+.rail i:nth-of-type(3n) {
+  width: 72%;
+}
+
+.rail i:nth-of-type(3n + 1) {
+  width: 44%;
+}
+
+@media (max-width: 1663px) {
+  .rail h2,
+  .rail button {
+    padding-inline: 12px;
+  }
+
+  .rail i {
+    margin-inline: 12px;
   }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 1359px) {
   .rail {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rail button {
+    transition: background-color 0.12s;
   }
 }

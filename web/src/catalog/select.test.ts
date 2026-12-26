@@ -99,6 +99,16 @@ describe('foldVietnamese (bỏ dấu tiếng Việt)', () => {
   });
 });
 
+describe('formatCategoryLabel (tên nhóm)', () => {
+  it('đổi theo bảng, nhóm sofa module theo mẫu, nhóm lạ giữ nguyên', () => {
+    expect(formatCategoryLabel('DINING CHAIR')).toBe('Ghế ăn');
+    expect(formatCategoryLabel('UPHOLSTERY / SOFA / MODULE SOFA / BỘ THỬ')).toBe(
+      'Sofa module Bộ Thử'
+    );
+    expect(formatCategoryLabel('NHÓM LẠ / QQ')).toBe('NHÓM LẠ / QQ');
+  });
+});
+
 describe('selectCatalog', () => {
   it('xếp Kho Vải cuối cùng và mở đầu với cột Kho khi chọn Tất cả', () => {
     const res = selectCatalog(FIXTURE, {
@@ -112,16 +122,10 @@ describe('selectCatalog', () => {
 
     expect(res.companyTotal).toBe(5);
     expect(res.warehouses.map((w) => w.name)).toEqual(['KHO-A', 'KHO-B', 'Kho Vải']);
-    expect(res.columns).toEqual({
-      warehouse: true,
-      lot: true,
-      held: true,
-      incoming: true,
-      discontinued: true,
-    });
+    expect(res.columns).toEqual({ warehouse: true, lot: false, incoming: false });
   });
 
-  it('ẩn các cột trống khi kho đang xem không có lô, đang giữ, đang về hay ngưng sản xuất', () => {
+  it('ẩn cột Kho khi chỉ xem một kho', () => {
     const res = selectCatalog(FIXTURE, {
       company: 'ordinaire',
       warehouse: 'ORD-1',
@@ -131,13 +135,7 @@ describe('selectCatalog', () => {
       q: '',
     });
 
-    expect(res.columns).toEqual({
-      warehouse: false,
-      lot: false,
-      held: false,
-      incoming: false,
-      discontinued: false,
-    });
+    expect(res.columns).toEqual({ warehouse: false, lot: false, incoming: false });
   });
 
   it('tìm không phân biệt dấu, đ=d, khớp đủ nhiều từ trên cả tên và số lô', () => {
@@ -175,7 +173,7 @@ describe('selectCatalog', () => {
     expect(res.otherWarehouseMatches).toBe(1);
   });
 
-  it('nhóm theo category, đổi tên Vải Incoming thành Vải đang về, sắp tồn giảm dần rồi tên', () => {
+  it('nhóm theo category, đổi tên Vải Incoming thành Vải đang về, gom các kho của một món cạnh nhau', () => {
     const res = selectCatalog(FIXTURE, {
       company: 'bonario',
       warehouse: '',
@@ -187,11 +185,11 @@ describe('selectCatalog', () => {
     expect(formatCategoryLabel('Vải Incoming')).toBe('Vải đang về');
     expect(res.groups.map((g) => g.label)).toEqual(['BÀN', 'GHẾ', 'Vải đang về']);
     const gheGroup = res.groups.find((g) => g.category === 'GHẾ');
-    // Cùng tồn 12: "Ghế ăn..." đứng trước "Ghế đôn...", cuối là tồn 2.
+    // Hai món cùng khả dụng 12: "Ghế ăn..." đứng trước theo tên, kho còn 2 của nó đi liền theo.
     expect(gheGroup?.items.map((i) => i.key)).toEqual([
       'KHO-A|GHẾ|102',
-      'KHO-A|GHẾ|103',
       'KHO-B|GHẾ|102',
+      'KHO-A|GHẾ|103',
     ]);
   });
 
@@ -205,5 +203,82 @@ describe('selectCatalog', () => {
     const current = FIXTURE[1]!;
     const others = findOtherWarehouses(FIXTURE, current);
     expect(others.map((i) => i.warehouse)).toEqual(['KHO-B']);
+  });
+});
+
+const ALL = {
+  company: 'bonario',
+  warehouse: '',
+  category: '',
+  status: '',
+  discontinued: false,
+  q: '',
+} as const;
+
+// Mỗi bộ: món, kho, khả dụng, tồn.
+const rows = (...specs: [number, string, number, number][]) =>
+  specs.map(([productId, warehouse, available, onHand]) =>
+    makeItem({
+      key: `${warehouse}|${productId}`,
+      productId,
+      name: `Món ${productId}`,
+      warehouse,
+      available,
+      onHand,
+    })
+  );
+
+describe('thứ tự trong nhóm', () => {
+  it('món có kho khả dụng nhiều nhất đứng trước, trong món kho nhiều đứng trước, hoà thì theo tồn', () => {
+    const res = selectCatalog(
+      rows(
+        [1, 'KHO-A', 5, 5],
+        [2, 'KHO-A', 1, 1],
+        [3, 'KHO-A', 5, 9],
+        [2, 'KHO-B', 8, 8],
+        [1, 'KHO-B', 0, 2]
+      ),
+      ALL
+    );
+    expect(res.visibleItems.map((i) => i.key)).toEqual([
+      'KHO-B|2',
+      'KHO-A|2',
+      'KHO-A|3',
+      'KHO-A|1',
+      'KHO-B|1',
+    ]);
+  });
+
+  it('lọc Đang về: món về sớm trước, chưa rõ ngày xếp cuối, và đổi sang cột Đang về', () => {
+    const incoming = (productId: number, date: string | null) =>
+      makeItem({
+        key: `${productId}|${date}`,
+        productId,
+        status: 'incoming',
+        available: 0,
+        onHand: 0,
+        incoming: { qty: 1, date },
+      });
+    const res = selectCatalog(
+      [incoming(1, null), incoming(2, '2027-03-01'), incoming(3, '2027-01-05')],
+      { ...ALL, status: 'incoming' }
+    );
+    expect(res.visibleItems.map((i) => i.productId)).toEqual([3, 2, 1]);
+    expect(res.columns.incoming).toBe(true);
+  });
+});
+
+describe('cột và đếm tình trạng', () => {
+  it('chỉ hiện cột lô khi đang chọn Kho Vải', () => {
+    expect(selectCatalog(FIXTURE, { ...ALL, warehouse: 'Kho Vải' }).columns.lot).toBe(true);
+    expect(selectCatalog(FIXTURE, ALL).columns.lot).toBe(false);
+  });
+
+  it('luôn có "Còn hàng" kể cả khi bằng 0, tình trạng khác chỉ khi có', () => {
+    const res = selectCatalog(FIXTURE, { ...ALL, warehouse: 'Kho Vải' });
+    expect(res.statusCounts.map((s) => [s.status, s.count])).toEqual([
+      ['in', 0],
+      ['incoming', 1],
+    ]);
   });
 });

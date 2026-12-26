@@ -1,10 +1,21 @@
-import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import type { CompanyKey } from '@shared/catalog';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
+import type { CompanyKey, StockItem } from '@shared/catalog';
 import { useCatalog } from './api/useCatalog';
 import { useSession } from './auth/session';
 import { CatalogPage } from './catalog/CatalogPage';
-import { selectCatalog } from './catalog/select';
+import { selectCatalog, tokenizeQuery } from './catalog/select';
 import { Band } from './layout/Band';
+import { MainNav } from './layout/MainNav';
+import tray from './layout/Tray.module.css';
 import { getSeasonInfo } from './theme/tet/season';
 import {
   parseUrlState,
@@ -12,6 +23,7 @@ import {
   saveCompany,
   updateBrowserUrl,
   type AppUrlState,
+  type ScreenKey,
 } from './url-state';
 
 // Tách kiểm kho, tài khoản và trang nhà cung cấp thành chunk riêng để JS tải lần đầu <= 90 KB gzip.
@@ -24,12 +36,13 @@ const SandbergPage = lazy(() =>
   import('./suppliers/SandbergPage').then((mod) => ({ default: mod.SandbergPage }))
 );
 
-const THEME_COLORS: Record<string, string> = {
-  'bonario:tet': '#A9161D',
-  'ordinaire:tet': '#1C4937',
-  'bonario:thuong': '#26231F',
-  'ordinaire:thuong': '#1C4937',
+// Trùng --son trong tokens.css để thanh trạng thái điện thoại liền màu với mặt sơn.
+const THEME_COLORS: Record<CompanyKey, string> = {
+  bonario: '#96180F',
+  ordinaire: '#2E5E1F',
 };
+
+const NO_ITEMS: readonly StockItem[] = [];
 
 function getPageTitle(state: AppUrlState): string {
   const companyLabel = state.company === 'bonario' ? 'Bonario' : 'Ordinaire';
@@ -65,13 +78,19 @@ export function App() {
     [urlState.seasonOverride]
   );
 
-  useEffect(() => {
+  // Đặt trước khi vẽ để mở thẳng trang Ordinaire không loé màu đỏ của Bonario.
+  useLayoutEffect(() => {
     document.body.dataset.company = urlState.company;
-    document.body.dataset.season = season.mode;
-    const themeColor = THEME_COLORS[`${urlState.company}:${season.mode}`] ?? '#A9161D';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', THEME_COLORS[urlState.company]);
     document.title = getPageTitle(urlState);
-  }, [urlState, season.mode]);
+  }, [urlState]);
+
+  const { screen } = urlState;
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   const commit = useCallback(
     (patch: (prev: AppUrlState) => AppUrlState, mode: 'push' | 'replace' = 'push') => {
@@ -104,7 +123,8 @@ export function App() {
   );
 
   const deferredQ = useDeferredValue(urlState.q);
-  const allItems = catalogState.data?.items ?? [];
+  const searchTokens = useMemo(() => tokenizeQuery(deferredQ), [deferredQ]);
+  const allItems = catalogState.data?.items ?? NO_ITEMS;
 
   const selection = useMemo(
     () =>
@@ -133,65 +153,70 @@ export function App() {
     </main>
   );
 
+  const changeScreen = (next: ScreenKey) =>
+    commit((prev) => ({ ...prev, screen: next, sheetId: null }));
+
   return (
-    <>
+    <div className={tray.tray}>
       <Band
         urlState={urlState}
         season={season}
         user={session.user}
-        warehouses={selection.warehouses}
+        warehouses={catalogState.data ? selection.warehouses : null}
         companyTotal={selection.companyTotal}
         onCompanyChange={handleCompanyChange}
-        onScreenChange={(screen) => commit((prev) => ({ ...prev, screen, sheetId: null }))}
+        onScreenChange={changeScreen}
         onWarehouseChange={(warehouse) => commit((prev) => ({ ...prev, warehouse, category: '' }))}
         onSearchChange={(q) => commit((prev) => ({ ...prev, q }), 'replace')}
         onLogout={session.logout}
       />
 
-      <Suspense fallback={fallback}>
-        {urlState.screen === 'stocktake' ? (
-          <StocktakeWorkspace
-            user={session.user}
-            checkingSession={session.checking}
-            sheetId={urlState.sheetId}
-            isTet={season.isTet}
-            warehouses={allWarehouseNames}
-            onOpenSheet={(sheetId) => commit((prev) => ({ ...prev, screen: 'stocktake', sheetId }))}
-            onBackToList={() => commit((prev) => ({ ...prev, screen: 'stocktake', sheetId: null }))}
-          />
-        ) : urlState.screen === 'accounts' ? (
-          <AccountsPage
-            currentUser={session.user}
-            checkingSession={session.checking}
-            onGoStocktake={() => commit((prev) => ({ ...prev, screen: 'stocktake', sheetId: null }))}
-          />
-        ) : urlState.screen === 'arte' && urlState.company === 'bonario' ? (
-          <ArtePage />
-        ) : urlState.screen === 'sandberg' && urlState.company === 'bonario' ? (
-          <SandbergPage />
-        ) : (
-          <CatalogPage
-            urlState={urlState}
-            selection={selection}
-            catalog={catalogState.data}
-            loading={catalogState.loading}
-            refreshing={catalogState.refreshing}
-            error={catalogState.error}
-            isTet={season.isTet}
-            onCategoryChange={(category) => commit((prev) => ({ ...prev, category }))}
-            onStatusChange={(status) => commit((prev) => ({ ...prev, status }))}
-            onDiscontinuedToggle={(discontinued) => commit((prev) => ({ ...prev, discontinued }))}
-            onSearchAllWarehouses={() =>
-              commit((prev) => ({ ...prev, warehouse: '', category: '', status: '' }))
-            }
-            onClearFilters={() =>
-              commit((prev) => ({ ...prev, q: '', category: '', status: '', discontinued: false }))
-            }
-            onRefresh={catalogState.refresh}
-            onReload={catalogState.reload}
-          />
-        )}
-      </Suspense>
-    </>
+      {screen === 'stock' ? (
+        <CatalogPage
+          urlState={urlState}
+          selection={selection}
+          searchTokens={searchTokens}
+          catalog={catalogState.data}
+          refreshing={catalogState.refreshing}
+          error={catalogState.error}
+          season={season}
+          onFilterChange={(patch) => commit((prev) => ({ ...prev, ...patch }))}
+          onRefresh={catalogState.refresh}
+          onReload={catalogState.reload}
+        />
+      ) : (
+        <div className={tray.page}>
+          <Suspense fallback={fallback}>
+            {screen === 'stocktake' ? (
+              <StocktakeWorkspace
+                user={session.user}
+                checkingSession={session.checking}
+                sheetId={urlState.sheetId}
+                isTet={season.isTet}
+                warehouses={allWarehouseNames}
+                onOpenSheet={(sheetId) =>
+                  commit((prev) => ({ ...prev, screen: 'stocktake', sheetId }))
+                }
+                onBackToList={() =>
+                  commit((prev) => ({ ...prev, screen: 'stocktake', sheetId: null }))
+                }
+              />
+            ) : screen === 'accounts' ? (
+              <AccountsPage
+                currentUser={session.user}
+                checkingSession={session.checking}
+                onGoStocktake={() => changeScreen('stocktake')}
+              />
+            ) : screen === 'arte' ? (
+              <ArtePage />
+            ) : (
+              <SandbergPage />
+            )}
+          </Suspense>
+        </div>
+      )}
+
+      <MainNav urlState={urlState} placement="bottom" onScreenChange={changeScreen} />
+    </div>
   );
 }

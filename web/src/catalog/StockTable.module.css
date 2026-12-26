@@ -1,200 +1,470 @@
-.table {
-  width: 100%;
-  border-collapse: collapse;
+.frame {
+  --w-available: 120px;
+  --w-unit: 88px;
+  --w-warehouse: 152px;
+  --w-lot: 176px;
+  --w-incoming: 112px;
+  --w-date: 136px;
+  --w-status: 176px;
+  --w-on-hand: 144px;
 }
 
-.table th {
+.row {
+  display: grid;
+  grid-template-columns: var(--cols);
+}
+
+.row > * {
+  display: flex;
+  align-items: center;
+}
+
+.name {
+  padding: 0 16px;
+}
+
+.available,
+.incomingQty,
+.onHand {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* Cột khả dụng có nền riêng chạy suốt bảng để mắt dò theo. */
+.available {
+  padding-right: 20px;
+  background: var(--nen);
+}
+
+.unit,
+.warehouse,
+.lot {
+  padding-left: 14px;
+}
+
+.incomingDate {
+  padding-left: 24px;
+}
+
+.onHand {
+  padding-right: 20px;
+}
+
+.head {
+  position: sticky;
+  top: 56px;
+  z-index: 4;
+  background: var(--mat);
+  border-block: 1px solid var(--ke);
+  color: var(--phu);
+  font-size: 13.5px;
+  font-weight: 550;
+}
+
+.head .row {
+  height: 34px;
+}
+
+.group {
+  position: sticky;
+  top: 92px;
+  z-index: 3;
+}
+
+.group > div {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding-left: 16px;
+  background: var(--son);
+  border-bottom: 2px solid var(--go);
+  color: var(--nga);
+}
+
+.group > div:has(.knot) {
+  padding-left: 12px;
+}
+
+.group h3 {
+  margin: 0;
+  font: 700 21px/1 var(--display);
+  letter-spacing: -0.003em;
+}
+
+.group p {
+  margin: 0 0 0 10px;
+  font-size: 14px;
   font-weight: 500;
-  font-size: 13px;
-  color: var(--phu);
-  text-align: left;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--vien);
+  line-height: 1.35;
   white-space: nowrap;
 }
 
-.table td {
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--dong-ke);
-  vertical-align: baseline;
+.knot {
+  flex: none;
+  width: 132px;
+  height: 24px;
+  margin-right: 11px;
 }
 
-.num {
-  text-align: right !important;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.deferredGroup {
-  content-visibility: auto;
-  contain-intrinsic-size: auto none auto var(--group-h, 280px);
-}
-
-.groupRow th {
-  background: var(--nep);
-  color: var(--muc);
-  padding: 16px 14px 8px;
-  font: 700 15px/1.3 var(--body);
-  border-bottom: 1px solid var(--vien);
-  white-space: normal;
-}
-
-.groupRow small {
-  font: 400 13px var(--body);
-  color: var(--phu);
-  margin-left: 8px;
-}
-
-.itemRow {
+.item {
+  position: relative;
+  min-height: 44px;
+  line-height: 20px;
   cursor: pointer;
 }
 
-.itemRow:hover td {
-  background: color-mix(in srgb, var(--accent) 13%, #ffffff);
-}
-
-.nameCell {
-  font-weight: 500;
-}
-
-.nameBtn {
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  border-radius: 4px;
-}
-
-.available {
-  font-weight: 700;
-  font-size: 17px;
-}
-
-.lot {
-  color: var(--phu);
-  font-size: 13.5px;
-  white-space: nowrap;
-}
-
-.unit {
-  color: var(--phu);
-  white-space: nowrap;
-}
-
-.note {
-  color: var(--phu);
-  font-size: 13.5px;
-  white-space: nowrap;
-}
-
-.status {
-  white-space: nowrap;
-  font-weight: 500;
-  font-size: 14px;
-}
-
-.status::before {
+.item::before {
   content: '';
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 8px;
-  background: currentColor;
-  border-radius: 2px;
-  transform: rotate(45deg) scale(0.86);
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--ke);
 }
 
-.in {
-  color: var(--con);
+/* Dòng ngay dưới tên nhóm và các kho của cùng một món thì không kẻ. */
+.group + .item::before,
+.sameProduct::before {
+  content: none;
 }
 
-.low {
-  color: var(--sap);
+.item:hover > * {
+  background: var(--giay);
 }
 
-.held {
-  color: var(--giu);
+.item .name {
+  padding-block: 2px;
 }
 
-.incoming {
-  color: var(--ve);
+.open {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  user-select: text;
+  /* Đi bằng phím Tab: dòng được chọn không nằm khuất sau các thanh dính. */
+  scroll-margin: 140px 0 72px;
 }
 
-.out {
-  color: var(--het);
-}
-
-.mobileMeta {
+.nameIcon {
   display: none;
 }
 
-@media (max-width: 820px) {
-  .table thead,
-  .desktopOnly {
-    display: none;
+.prefix {
+  color: var(--phu);
+}
+
+.model {
+  font-weight: 700;
+}
+
+.spec {
+  font-weight: 450;
+}
+
+.sameProduct .model {
+  font-weight: 500;
+}
+
+.sameProduct .spec {
+  font-weight: 400;
+}
+
+.open mark {
+  background: var(--vang);
+  color: var(--muc);
+}
+
+.lot mark {
+  background: var(--vang);
+  color: inherit;
+}
+
+.item .available {
+  padding-bottom: 4px;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.item .zero {
+  color: var(--phu);
+  font-weight: 500;
+}
+
+.item .unit,
+.item .lot,
+.item .onHand {
+  color: var(--phu);
+}
+
+.item .warehouse {
+  font-weight: 550;
+}
+
+.item .status {
+  gap: 7px;
+  font-weight: 650;
+}
+
+.item .incomingQty {
+  color: var(--incoming);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.item .incomingDate {
+  font-weight: 550;
+}
+
+.item .differs {
+  color: var(--muc);
+  font-weight: 700;
+}
+
+.status.low,
+.nameIcon.low {
+  color: var(--low);
+}
+
+.status.held,
+.nameIcon.held {
+  color: var(--held);
+}
+
+.status.incoming,
+.nameIcon.incoming {
+  color: var(--incoming);
+}
+
+.status.out,
+.nameIcon.out {
+  color: var(--out);
+}
+
+.tail {
+  height: 20px;
+}
+
+.roomy .item {
+  min-height: 56px;
+}
+
+.roomy .open {
+  font-size: 16.5px;
+}
+
+.roomy .item .available {
+  font-size: 26px;
+}
+
+@media (max-width: 1663px) {
+  .frame {
+    --w-available: 88px;
+    --w-unit: 64px;
+    --w-warehouse: 96px;
+    --w-lot: 128px;
+    --w-incoming: 80px;
+    --w-date: 112px;
+    --w-status: 128px;
+    --w-on-hand: 72px;
   }
 
-  .table,
-  .table tbody {
-    display: block;
-  }
-
-  .groupRow {
-    display: block;
-  }
-
-  .groupRow th {
-    display: block;
-    padding: 14px 16px 8px;
-  }
-
-  .itemRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 14px;
-    padding: 11px 16px;
-    border-bottom: 1px solid var(--dong-ke);
-  }
-
-  .itemRow td {
-    border: 0;
-    padding: 0;
-    background: none;
-  }
-
-  .nameCell {
-    grid-column: 1;
-    grid-row: 1;
-    font-size: 15px;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
+  .name {
+    padding-inline: 12px;
   }
 
   .available {
-    grid-column: 2;
-    grid-row: 1;
-    font-size: 20px;
-    line-height: 1.2;
+    padding-right: 14px;
   }
 
-  .statusCell {
-    grid-area: 2 / 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+  .unit,
+  .warehouse,
+  .lot {
+    padding-left: 10px;
   }
 
-  .unitCell {
-    display: block;
-    grid-area: 2 / 2;
-    text-align: right;
+  .incomingDate {
+    padding-left: 18px;
+  }
+
+  .onHand {
+    padding-right: 12px;
+  }
+
+  .group > div {
+    padding-left: 12px;
+  }
+
+  .item {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 759px) {
+  .frame {
+    --w-available: 58px;
+    --w-available-solo: 68px;
+    --w-unit: 34px;
+    --w-warehouse: 44px;
+    --w-incoming: 52px;
+    --w-date: 36px;
+  }
+
+  .row {
+    grid-template-columns: var(--cols-narrow);
+    column-gap: 5px;
+    padding-right: 3px;
+  }
+
+  /* Không có hàng tên cột, nhưng trình đọc màn hình vẫn cần. */
+  .head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .row > .wideOnly,
+  .item .onHand,
+  .item .lot,
+  .tail {
+    display: none;
+  }
+
+  .name {
+    padding: 0 0 0 10px;
+  }
+
+  .warehouse {
+    order: 1;
+    padding: 0;
+  }
+
+  .available,
+  .incomingQty {
+    order: 2;
+    padding-right: 6px;
+  }
+
+  .unit {
+    order: 3;
+    padding: 0;
+  }
+
+  .incomingDate {
+    order: 4;
+    padding: 0;
+  }
+
+  .group {
+    top: 56px;
+  }
+
+  .group > div,
+  .group > div:has(.knot) {
+    height: 32px;
+    padding-left: 10px;
+  }
+
+  .group > div:has(.knot) {
+    padding-left: 12px;
+  }
+
+  .group h3 {
+    font-size: 18px;
+  }
+
+  .group p {
     font-size: 13px;
   }
 
-  .mobileMeta {
-    display: inline;
-    color: var(--phu);
-    font-size: 13px;
+  .knot {
+    width: 99px;
+    height: 18px;
+  }
+
+  .item {
+    min-height: 44px;
+  }
+
+  .item .name {
+    padding-block: 4px;
+  }
+
+  .open {
+    min-height: 36px;
+    font-size: 14.5px;
+    line-height: 19px;
+    scroll-margin-top: 96px;
+  }
+
+  .nameIcon {
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: -1px;
+  }
+
+  .item .available {
+    padding-bottom: 1px;
+    font-size: 17.5px;
+    letter-spacing: -0.03em;
+  }
+
+  .item .available.low {
+    color: var(--low);
+  }
+
+  .item .available.held {
+    color: var(--held);
+  }
+
+  .item .available.incoming {
+    color: var(--incoming);
+  }
+
+  .item .available.out {
+    color: var(--out);
+  }
+
+  .item .incomingQty {
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+
+  .item .unit,
+  .item .warehouse,
+  .item .incomingDate {
+    padding-top: 2px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .item .warehouse {
+    font-weight: 600;
+  }
+
+  .year {
+    display: none;
+  }
+
+  /* Tình trạng đã nằm ở dấu hình trước tên và màu của số; chữ chỉ còn cho trình đọc màn hình. */
+  .item .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .roomy .item {
+    min-height: 48px;
+  }
+
+  .roomy .open {
+    font-size: 15.5px;
+  }
+
+  .roomy .item .available {
+    font-size: 19px;
   }
 }

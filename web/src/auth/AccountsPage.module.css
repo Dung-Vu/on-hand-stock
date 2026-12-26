@@ -4,7 +4,7 @@
 }
 
 .card {
-  background: var(--giay);
+  background: var(--mat);
   border: 1px solid var(--vien);
   border-radius: 12px;
   padding: 22px 24px;
@@ -69,7 +69,7 @@
 }
 
 .sheet {
-  background: var(--giay);
+  background: var(--mat);
   border: 1px solid var(--vien);
   border-radius: 12px;
   overflow: hidden;

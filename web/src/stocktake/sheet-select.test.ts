@@ -135,7 +135,7 @@ describe('computeSheetCounts & selectSheetLines', () => {
     expect(formatWarehouseHeading('ORDST')).toBe('Kho ORDST');
     expect(formatWarehouseHeading('Kho Vải')).toBe('Kho Vải');
     const groups = groupSheetLines(LINES);
-    expect(groups.map((g) => g.label)).toEqual(['DINING CHAIR']);
+    expect(groups.map((g) => g.label)).toEqual(['Ghế ăn']);
     expect(groups[0]?.counted).toBe(2);
     expect(groups[0]?.items.map((i) => i.productId)).toEqual([2, 1, 3]);
     const months = getRecentMonths(new Date('2027-02-10T05:00:00Z'), 4);
