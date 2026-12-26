@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Sheet, User } from '@shared/stocktake';
-import { RequestError } from '../api/client';
 import {
   deleteSheet,
   fetchSheet,
@@ -9,37 +8,27 @@ import {
   saveSheetLine,
   unlockSheet,
 } from './api';
-import {
-  pendingToPatchBody,
-  readPendingMap,
-  removePendingEntry,
-  upsertPendingEntry,
-  type PendingMap,
-} from './pending';
+import type { PendingMap } from './pending';
+import { createSaveQueue, type DroppedItemNotice, type SaveQueue } from './save-queue';
 
 const POLL_INTERVAL_MS = 20_000;
-
-function isRetryableError(err: unknown): boolean {
-  if (err instanceof RequestError) {
-    return err.code === 'NETWORK_ERROR' || err.code === 'TIMEOUT' || (err.status ?? 0) >= 500;
-  }
-  return true;
-}
 
 export function useSheetSync(sheetId: number, user: User, onDeleted: () => void) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [noticeError, setNoticeError] = useState('');
-  const [pending, setPending] = useState<PendingMap>(() => readPendingMap(sheetId, user.id));
+  const [droppedNotices, setDroppedNotices] = useState<DroppedItemNotice[]>([]);
+  const [pending, setPending] = useState<PendingMap>({});
   const [online, setOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [busyAction, setBusyAction] = useState(false);
 
   const editingIdRef = useRef<number | null>(null);
-  const pendingRef = useRef(pending);
-  pendingRef.current = pending;
+  const sheetRef = useRef<Sheet | null>(null);
+  sheetRef.current = sheet;
+  const queueRef = useRef<SaveQueue | null>(null);
 
   const mergeServerSheet = useCallback((fresh: Sheet, preserveEditing: boolean) => {
     setSheet((prev) => {
@@ -58,12 +47,17 @@ export function useSheetSync(sheetId: number, user: User, onDeleted: () => void)
 
   const loadSheet = useCallback(
     async (background = false): Promise<Sheet | null> => {
+      const startVersion = queueRef.current?.getVersion() ?? 0;
       if (!background) {
         setLoading(true);
         setLoadError('');
       }
       try {
         const fresh = await fetchSheet(sheetId);
+        // Nếu trong lúc tải nền có lần lưu mới bắt đầu hoặc hoàn tất thì bỏ bản GET cũ để không đè số mới.
+        if (background && queueRef.current?.isFetchStale(startVersion)) {
+          return null;
+        }
         mergeServerSheet(fresh, background);
         setLoadError('');
         return fresh;
@@ -79,62 +73,69 @@ export function useSheetSync(sheetId: number, user: User, onDeleted: () => void)
     [sheetId, mergeServerSheet]
   );
 
-  const flushPending = useCallback(async () => {
-    const entries = Object.values(pendingRef.current);
-    if (entries.length === 0) return;
-    for (const entry of entries) {
-      const stamp = entry.updatedAt;
-      try {
-        const saved = await saveSheetLine(sheetId, entry.productId, pendingToPatchBody(entry));
-        // Chỉ xoá khỏi hàng đợi nếu chưa có lần sửa mới hơn trong lúc request đang gửi.
-        if (pendingRef.current[entry.productId]?.updatedAt === stamp) {
-          setPending(removePendingEntry(sheetId, user.id, entry.productId));
-        }
-        setSheet((prev) =>
-          prev
-            ? {
-                ...prev,
-                lines: prev.lines.map((l) => (l.productId === saved.productId ? saved : l)),
-              }
-            : prev
-        );
-      } catch (err: unknown) {
-        if (err instanceof RequestError && err.status === 409) {
-          setPending(removePendingEntry(sheetId, user.id, entry.productId));
-          setNoticeError('Phiếu đã bị chốt nên không thể lưu thêm.');
-          void loadSheet(true);
-        }
-        return;
-      }
-    }
-  }, [sheetId, user.id, loadSheet]);
-
   useEffect(() => {
     let active = true;
-    setPending(readPendingMap(sheetId, user.id));
+    setDroppedNotices([]);
+    const queue = createSaveQueue({
+      sheetId,
+      userId: user.id,
+      send: (productId, body) => saveSheetLine(sheetId, productId, body),
+      resolveProductName: (productId) =>
+        sheetRef.current?.lines.find((l) => l.productId === productId)?.name ??
+        `Sản phẩm #${productId}`,
+      isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
+      onPendingChange: (next) => {
+        if (active) setPending({ ...next });
+      },
+      onSaved: (saved) => {
+        if (!active) return;
+        setSheet((prev) =>
+          prev
+            ? { ...prev, lines: prev.lines.map((l) => (l.productId === saved.productId ? saved : l)) }
+            : prev
+        );
+      },
+      onDropped: (notice) => {
+        if (active) setDroppedNotices((prev) => [...prev, notice]);
+      },
+      onAuthError: (message) => {
+        if (active) setNoticeError(message);
+      },
+      onSheetLocked: () => {
+        if (active) void loadSheet(true);
+      },
+    });
+    queueRef.current = queue;
+    setPending({ ...queue.getPending() });
+
     void loadSheet(false).then((loaded) => {
       if (!active) return;
-      if (navigator.onLine) void flushPending();
-      // Mở phiếu đang đếm: cập nhật nền món mới và tồn hệ thống món chưa đếm, lỗi thì im lặng bỏ qua.
+      if (navigator.onLine) void queue.flush({ resetBackoff: true });
       if (loaded && loaded.status === 'counting') {
+        const refreshStart = queue.getVersion();
         void refreshSheet(sheetId)
           .then((refreshed) => {
-            if (active) mergeServerSheet(refreshed, true);
+            if (active && !queue.isFetchStale(refreshStart)) {
+              mergeServerSheet(refreshed, true);
+            }
           })
           .catch(() => {
             // Bỏ qua lỗi làm mới nền theo hợp đồng.
           });
       }
     });
+
     return () => {
       active = false;
+      queue.dispose();
+      if (queueRef.current === queue) queueRef.current = null;
     };
-  }, [sheetId, user.id, loadSheet, flushPending, mergeServerSheet]);
+  }, [sheetId, user.id, loadSheet, mergeServerSheet]);
 
   useEffect(() => {
     const onOnline = () => {
       setOnline(true);
-      void flushPending();
+      void queueRef.current?.flush({ resetBackoff: true });
     };
     const onOffline = () => setOnline(false);
     window.addEventListener('online', onOnline);
@@ -143,55 +144,31 @@ export function useSheetSync(sheetId: number, user: User, onDeleted: () => void)
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, [flushPending]);
+  }, []);
 
   useEffect(() => {
     if (!sheet || sheet.status !== 'counting') return;
     const timer = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       void loadSheet(true);
-      if (navigator.onLine && Object.keys(pendingRef.current).length > 0) {
-        void flushPending();
-      }
+      if (navigator.onLine) void queueRef.current?.flush();
     }, POLL_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [sheet?.status, loadSheet, flushPending]);
+  }, [sheet?.status, loadSheet]);
 
   const saveLinePatch = useCallback(
-    async (productId: number, patch: { countedQty?: number | null; note?: string }) => {
+    (productId: number, patch: { countedQty?: number | null; note?: string }) => {
       setNoticeError('');
-      const stamp = new Date().toISOString();
-      const nextMap = upsertPendingEntry(sheetId, user.id, { productId, ...patch, updatedAt: stamp });
-      setPending(nextMap);
-      const entry = nextMap[productId];
-      if (!entry) return;
-
-      try {
-        const saved = await saveSheetLine(sheetId, productId, pendingToPatchBody(entry));
-        if (pendingRef.current[productId]?.updatedAt === stamp) {
-          setPending(removePendingEntry(sheetId, user.id, productId));
-        }
-        setSheet((prev) =>
-          prev
-            ? {
-                ...prev,
-                lines: prev.lines.map((l) => (l.productId === saved.productId ? saved : l)),
-              }
-            : prev
-        );
-      } catch (err: unknown) {
-        if (err instanceof RequestError && err.status === 409) {
-          setPending(removePendingEntry(sheetId, user.id, productId));
-          setNoticeError('Phiếu đã bị chốt nên không thể sửa số đếm.');
-          void loadSheet(true);
-        } else if (!isRetryableError(err) && !(err instanceof RequestError && err.status === 401)) {
-          setPending(removePendingEntry(sheetId, user.id, productId));
-          setNoticeError(err instanceof Error ? err.message : 'Không lưu được thay đổi.');
-        }
-      }
+      queueRef.current?.enqueue(productId, patch);
     },
-    [sheetId, user.id, loadSheet]
+    []
   );
+
+  const flushPending = useCallback(() => {
+    void queueRef.current?.flush({ resetBackoff: true });
+  }, []);
+
+  const dismissDroppedNotices = useCallback(() => setDroppedNotices([]), []);
 
   const runLock = useCallback(async () => {
     if (!sheet) return false;
@@ -252,6 +229,8 @@ export function useSheetSync(sheetId: number, user: User, onDeleted: () => void)
     loading,
     loadError,
     noticeError,
+    droppedNotices,
+    dismissDroppedNotices,
     pending,
     online,
     busyAction,

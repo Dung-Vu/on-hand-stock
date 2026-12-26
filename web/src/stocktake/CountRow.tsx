@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SheetLine } from '@shared/stocktake';
 import { formatNumber } from '../catalog/select';
 import { NoteControl } from './NoteControl';
-import { computeDiff, parseDecimalInput } from './sheet-select';
+import { createEnterBlurGuard } from './save-queue';
+import { computeDiff, formatCountInput, parseDecimalInput } from './sheet-select';
 import styles from './CountRow.module.css';
 
 export interface CountRowProps {
@@ -20,10 +21,6 @@ function formatSigned(n: number): string {
   return n > 0 ? `+${formatNumber(n)}` : `\u2212${formatNumber(-n)}`;
 }
 
-function qtyToDraft(qty: number | null): string {
-  return qty === null ? '' : formatNumber(qty);
-}
-
 export function CountRow({
   line,
   locked,
@@ -34,15 +31,16 @@ export function CountRow({
   onAdvanceNext,
   onFocusChange,
 }: CountRowProps) {
-  const [draft, setDraft] = useState(() => qtyToDraft(line.countedQty));
+  const [draft, setDraft] = useState(() => formatCountInput(line.countedQty));
   const [noteDraft, setNoteDraft] = useState(line.note);
   const [noteOpen, setNoteOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const [invalidMsg, setInvalidMsg] = useState('');
+  const enterBlurGuardRef = useRef(createEnterBlurGuard());
 
   useEffect(() => {
     if (!focused) {
-      setDraft(qtyToDraft(line.countedQty));
+      setDraft(formatCountInput(line.countedQty));
       setNoteDraft(line.note);
       setInvalidMsg('');
     }
@@ -52,6 +50,11 @@ export function CountRow({
   const liveQty = parsed.ok ? parsed.value : line.countedQty;
   const liveDiff = computeDiff(liveQty, line.systemQty);
   const isDiff = liveDiff !== null && liveDiff !== 0;
+
+  const setRowFocus = (active: boolean) => {
+    setFocused(active);
+    onFocusChange(line.productId, active);
+  };
 
   const commitCount = (forceSend: boolean) => {
     if (locked) return false;
@@ -69,8 +72,7 @@ export function CountRow({
   };
 
   const commitNote = () => {
-    setFocused(false);
-    onFocusChange(line.productId, false);
+    setRowFocus(false);
     if (locked) return;
     setNoteOpen(false);
     const trimmed = noteDraft.trim();
@@ -87,11 +89,21 @@ export function CountRow({
     isDiff,
     onOpen: () => setNoteOpen(true),
     onChange: setNoteDraft,
-    onFocus: () => {
-      setFocused(true);
-      onFocusChange(line.productId, true);
-    },
+    onFocus: () => setRowFocus(true),
     onCommit: commitNote,
+  };
+
+  const renderStatus = (mobile: boolean) => {
+    if (liveQty === null) return null;
+    if (isPending) return <span className={styles.uns}>Chưa lưu</span>;
+    if (isDiff && liveDiff !== null) {
+      return (
+        <span className={`${styles.df} ${styles.dfNe}`}>
+          {mobile ? `Lệch ${formatSigned(liveDiff)}` : formatSigned(liveDiff)}
+        </span>
+      );
+    }
+    return <span className={`${styles.df} ${styles.dfOk}`}>Khớp</span>;
   };
 
   return (
@@ -103,17 +115,7 @@ export function CountRow({
         <span className={styles.sysLine}>
           Hệ thống {formatNumber(line.systemQty)} {line.unit}
         </span>
-        {liveQty !== null ? (
-          isPending ? (
-            <span className={`${styles.mobileStatus} ${styles.uns}`}>Chưa lưu</span>
-          ) : isDiff && liveDiff !== null ? (
-            <span className={`${styles.mobileStatus} ${styles.df} ${styles.dfNe}`}>
-              Lệch {formatSigned(liveDiff)}
-            </span>
-          ) : (
-            <span className={`${styles.mobileStatus} ${styles.df} ${styles.dfOk}`}>Khớp</span>
-          )
-        ) : null}
+        {liveQty !== null ? <span className={styles.mobileStatus}>{renderStatus(true)}</span> : null}
       </td>
 
       <td className={`${styles.num} ${styles.inputCell}`}>
@@ -129,8 +131,10 @@ export function CountRow({
                   type="button"
                   className={styles.okBtn}
                   data-print="hide"
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
-                    setDraft(formatNumber(line.systemQty));
+                    enterBlurGuardRef.current.reset();
+                    setDraft(formatCountInput(line.systemQty));
                     setInvalidMsg('');
                     onSaveCount(line.productId, line.systemQty);
                   }}
@@ -148,22 +152,26 @@ export function CountRow({
                 aria-label={`Số đếm cho ${line.name}`}
                 value={draft}
                 onFocus={() => {
-                  setFocused(true);
-                  onFocusChange(line.productId, true);
+                  enterBlurGuardRef.current.reset();
+                  setRowFocus(true);
                 }}
                 onChange={(event) => {
+                  enterBlurGuardRef.current.reset();
                   setDraft(event.target.value);
                   if (invalidMsg) setInvalidMsg('');
                 }}
                 onBlur={() => {
-                  setFocused(false);
-                  onFocusChange(line.productId, false);
+                  setRowFocus(false);
+                  if (enterBlurGuardRef.current.consumeBlurSkip()) return;
                   commitCount(false);
                 }}
                 onKeyDown={(event) => {
                   if (event.key !== 'Enter') return;
                   event.preventDefault();
-                  if (commitCount(true)) onAdvanceNext();
+                  if (commitCount(true)) {
+                    enterBlurGuardRef.current.markSubmittedByEnter();
+                    onAdvanceNext();
+                  }
                 }}
               />
             </span>
@@ -172,15 +180,7 @@ export function CountRow({
         )}
       </td>
 
-      <td className={`${styles.num} ${styles.desktopOnly}`}>
-        {liveQty === null ? null : isPending ? (
-          <span className={styles.uns}>Chưa lưu</span>
-        ) : isDiff && liveDiff !== null ? (
-          <span className={`${styles.df} ${styles.dfNe}`}>{formatSigned(liveDiff)}</span>
-        ) : (
-          <span className={`${styles.df} ${styles.dfOk}`}>Khớp</span>
-        )}
-      </td>
+      <td className={`${styles.num} ${styles.desktopOnly}`}>{renderStatus(false)}</td>
       <td className={`${styles.muted} ${styles.desktopOnly}`}>{line.unit}</td>
       <td className={styles.desktopOnly}>
         <NoteControl {...noteProps} hoverFallback />

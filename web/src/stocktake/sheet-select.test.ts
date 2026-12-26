@@ -3,8 +3,10 @@ import type { SheetLine } from '@shared/stocktake';
 import {
   computeDiff,
   computeSheetCounts,
+  formatCountInput,
   formatMonthVN,
   formatWarehouseHeading,
+  getRecentMonths,
   groupSheetLines,
   parseDecimalInput,
   selectSheetLines,
@@ -56,6 +58,21 @@ describe('parseDecimalInput', () => {
     expect(parseDecimalInput('12,5')).toEqual({ ok: true, value: 12.5 });
     expect(parseDecimalInput('12.75')).toEqual({ ok: true, value: 12.75 });
     expect(parseDecimalInput('3,14159')).toEqual({ ok: true, value: 3.142 });
+  });
+
+  it('đọc đúng số hàng nghìn dạng 1.234 và 1.234,5 đồng thời giữ 0.125 và 12.5 là thập phân', () => {
+    expect(parseDecimalInput('1.234')).toEqual({ ok: true, value: 1234 });
+    expect(parseDecimalInput('1.234,5')).toEqual({ ok: true, value: 1234.5 });
+    expect(parseDecimalInput('12.000')).toEqual({ ok: true, value: 12000 });
+    expect(parseDecimalInput('1.000.500,25')).toEqual({ ok: true, value: 1000500.25 });
+    expect(parseDecimalInput('0.125')).toEqual({ ok: true, value: 0.125 });
+    expect(parseDecimalInput('12.5')).toEqual({ ok: true, value: 12.5 });
+    expect(parseDecimalInput('12,5')).toEqual({ ok: true, value: 12.5 });
+    expect(parseDecimalInput('1234,5')).toEqual({ ok: true, value: 1234.5 });
+    expect(formatCountInput(1234)).toBe('1234');
+    expect(formatCountInput(1234.5)).toBe('1234,5');
+    expect(formatCountInput(0.125)).toBe('0,125');
+    expect(formatCountInput(null)).toBe('');
   });
 
   it('từ chối số âm hoặc chuỗi không hợp lệ', () => {
@@ -121,5 +138,12 @@ describe('computeSheetCounts & selectSheetLines', () => {
     expect(groups.map((g) => g.label)).toEqual(['DINING CHAIR']);
     expect(groups[0]?.counted).toBe(2);
     expect(groups[0]?.items.map((i) => i.productId)).toEqual([2, 1, 3]);
+    const months = getRecentMonths(new Date('2027-02-10T05:00:00Z'), 4);
+    expect(months).toEqual([
+      { value: '2027-02', label: 'Tháng 02/2027' },
+      { value: '2027-01', label: 'Tháng 01/2027' },
+      { value: '2026-12', label: 'Tháng 12/2026' },
+      { value: '2026-11', label: 'Tháng 11/2026' },
+    ]);
   });
 });

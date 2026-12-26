@@ -1,6 +1,7 @@
 import type { CompanyKey } from '@shared/catalog';
 import type { SheetLine } from '@shared/stocktake';
 import { foldVietnamese, formatCategoryLabel, tokenizeQuery } from '../catalog/select';
+import { getVietnamDateParts } from '../theme/tet/season';
 
 export type LineFilter = 'all' | 'uncounted' | 'different' | 'matched';
 
@@ -32,14 +33,41 @@ export type DecimalParseResult =
   | { ok: true; value: number | null }
   | { ok: false; error: string };
 
+export function formatCountInput(qty: number | null): string {
+  // Không chèn dấu ngăn nghìn trong ô nhập để tránh đọc nhầm 1.234 thành 1,234.
+  return qty === null ? '' : String(qty).replace('.', ',');
+}
+
 export function parseDecimalInput(raw: string): DecimalParseResult {
-  const trimmed = raw.trim();
-  if (!trimmed) return { ok: true, value: null };
-  // Nhận cả dấu phẩy lẫn dấu chấm theo thói quen nhập số của người dùng Việt Nam.
-  const normalized = trimmed.replace(/\s+/g, '').replace(',', '.');
-  if (!/^\d+(\.\d+)?$/.test(normalized)) {
+  const cleaned = raw.trim().replace(/\s+/g, '');
+  if (!cleaned) return { ok: true, value: null };
+
+  let normalized = '';
+  if (cleaned.includes('.') && cleaned.includes(',')) {
+    // Dạng Việt Nam: dấu chấm ngăn nghìn (nhóm 3 chữ số, không mở đầu bằng 0) + dấu phẩy thập phân.
+    if (!/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(cleaned)) {
+      return { ok: false, error: 'Nhập số không âm hợp lệ.' };
+    }
+    normalized = cleaned.replace(/\./g, '').replace(',', '.');
+  } else if (cleaned.includes(',')) {
+    if (!/^\d+(,\d+)?$/.test(cleaned)) {
+      return { ok: false, error: 'Nhập số không âm hợp lệ.' };
+    }
+    normalized = cleaned.replace(',', '.');
+  } else if (cleaned.includes('.')) {
+    if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(cleaned)) {
+      normalized = cleaned.replace(/\./g, '');
+    } else if (/^\d+\.\d+$/.test(cleaned)) {
+      normalized = cleaned;
+    } else {
+      return { ok: false, error: 'Nhập số không âm hợp lệ.' };
+    }
+  } else if (/^\d+$/.test(cleaned)) {
+    normalized = cleaned;
+  } else {
     return { ok: false, error: 'Nhập số không âm hợp lệ.' };
   }
+
   const num = Number(normalized);
   if (!Number.isFinite(num) || num < 0) {
     return { ok: false, error: 'Số đếm không được âm.' };
@@ -136,6 +164,21 @@ export function groupSheetLines(lines: readonly SheetLine[]): SheetLineGroup[] {
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+}
+
+export function getRecentMonths(
+  now: Date = new Date(),
+  count = 12
+): Array<{ value: string; label: string }> {
+  const { year, month } = getVietnamDateParts(now);
+  const out: Array<{ value: string; label: string }> = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(Date.UTC(year, month - 1 - i, 1));
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    out.push({ value: `${y}-${m}`, label: `Tháng ${m}/${y}` });
+  }
+  return out;
 }
 
 export function formatMonthVN(month: string): string {
