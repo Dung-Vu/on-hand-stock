@@ -1,0 +1,101 @@
+.tabs {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 4px;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  flex: none;
+  min-width: 104px;
+  height: 52px;
+  padding: 14px 16px 0;
+  border-radius: 7px 7px 0 0;
+  background: var(--band-deep);
+  color: #ffffff;
+  text-align: left;
+  font-weight: 600;
+  font-size: 14.5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.count {
+  font-weight: 400;
+  opacity: 0.84;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Nắp và ấn tròn phong bao lì xì chỉ hiện trong mùa Tết. */
+.tabTet::before {
+  content: '';
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: -15px;
+  height: 24px;
+  border-radius: 0 0 50% 50%;
+  background: color-mix(in srgb, var(--band) 72%, #ffffff 10%);
+}
+
+.tabTet::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.tab[aria-selected='true'] {
+  background: var(--nep);
+  color: var(--muc);
+  height: 58px;
+  padding-top: 19px;
+}
+
+.tabTet[aria-selected='true']::before {
+  background: var(--accent);
+}
+
+.tabTet[aria-selected='true']::after {
+  background: var(--band);
+}
+
+.tabRegular {
+  height: 46px;
+  padding: 0 16px;
+  align-items: center;
+}
+
+.tabRegular[aria-selected='true'] {
+  height: 50px;
+  padding-top: 0;
+}
+
+@media (max-width: 820px) {
+  .tabs {
+    margin: 0 -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .tab {
+    min-width: 92px;
+    font-size: 14px;
+  }
+}
