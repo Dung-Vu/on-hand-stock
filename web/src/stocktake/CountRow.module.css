@@ -1,0 +1,274 @@
+.row td {
+  height: 56px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.row .name {
+  padding-left: 20px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.name span {
+  color: var(--text-2);
+}
+
+.name b {
+  font-weight: 600;
+}
+
+.row .system,
+.row .count,
+.row .diff {
+  text-align: right;
+}
+
+.row .system {
+  font-size: 15px;
+}
+
+.unit,
+.countedBy {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.count > b {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.uncounted {
+  color: var(--text-2);
+}
+
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.okBtn {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+
+.okBtn:hover {
+  background: var(--hover);
+}
+
+.inputBox {
+  position: relative;
+  flex: none;
+}
+
+.inputBox input {
+  display: block;
+  width: 104px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #c3c9d1;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: 20px;
+  font-weight: 650;
+  text-align: right;
+  /* Nhảy sang món kế thì ô không nằm khuất sau thanh dính hay menu dưới. */
+  scroll-margin: calc(var(--sheet-bar) + 110px) 0 calc(var(--bottom-nav) + 24px);
+}
+
+.inputBox input:focus {
+  border-color: var(--accent);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.inputBox input[aria-invalid] {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+/* Chấm cam: số đang chờ gửi. */
+.inputBox[data-pending='true']::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: #d98a1f;
+}
+
+.invalid {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.diff b {
+  color: var(--diff);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.diff span {
+  color: var(--good);
+  font-weight: 550;
+}
+
+.noteText {
+  min-height: 36px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.noteAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  color: var(--text-2);
+}
+
+.noteAdd svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Ô ghi chú trống chỉ hiện nút khi rê chuột, đi bằng Tab, hoặc món đang lệch. */
+@media (hover: hover) and (min-width: 821px) {
+  .noteAdd {
+    opacity: 0;
+  }
+
+  .row:hover .noteAdd,
+  .noteAdd:focus-visible,
+  .noteAdd[data-suggested='true'] {
+    opacity: 1;
+  }
+}
+
+/* Điện thoại: tên món một hàng, các số một hàng, ghi chú (nếu có) một hàng. */
+@media screen and (max-width: 820px) {
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--count-cols);
+    align-items: center;
+    column-gap: 8px;
+    padding: 9px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .row td,
+  .row .name {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .row .name {
+    grid-column: 1 / -1;
+    min-height: 26px;
+    padding: 2px 36px 6px 0;
+  }
+
+  .row .system,
+  .row .diff {
+    text-align: left;
+  }
+
+  .row .diff {
+    grid-area: 2 / 3;
+  }
+
+  .row .count {
+    grid-area: 2 / 4;
+  }
+
+  .invalid {
+    max-width: 168px;
+    margin-left: auto;
+  }
+
+  .okBtn,
+  .inputBox input {
+    height: 48px;
+  }
+
+  .countedBy {
+    display: none;
+  }
+
+  .row .note {
+    position: absolute;
+    top: 0;
+    right: 4px;
+  }
+
+  .noteAdd {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  .noteAdd[data-suggested='true'] {
+    color: var(--diff);
+  }
+
+  .noteAdd span {
+    display: none;
+  }
+
+  .row .noteLine {
+    position: static;
+    grid-column: 1 / -1;
+    padding-top: 4px;
+    color: var(--text-2);
+  }
+
+  .noteText {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media print {
+  .row td {
+    height: auto;
+  }
+
+  .inputBox {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .inputBox[data-pending='true']::after {
+    display: none;
+  }
+
+  .inputBox input {
+    width: 100%;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    line-height: inherit;
+  }
+}

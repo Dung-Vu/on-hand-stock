@@ -1,0 +1,85 @@
+.rail {
+  position: sticky;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* Khi góc dưới có cảnh Tết mà danh sách dài: danh sách cuộn riêng phía trên cảnh. */
+.rail[data-scroll] {
+  padding-bottom: 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  mask-image: linear-gradient(to top, transparent, #000 24px);
+}
+
+.rail[data-scroll] > * {
+  flex: none;
+}
+
+.rail[data-scroll] button:focus-visible {
+  outline-offset: -2px;
+}
+
+.rail h2 {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 550;
+}
+
+.rail button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  transition: background-color 0.15s;
+}
+
+.rail button:hover {
+  background: rgb(27 31 36 / 5%);
+}
+
+.rail button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.count {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.rail button[aria-pressed='true'] .count {
+  color: inherit;
+}
+
+.rail i {
+  height: 14px;
+  margin: 10px 12px;
+  border-radius: 7px;
+  background: var(--line-strong);
+}
+
+.rail i:nth-child(odd) {
+  width: 62%;
+}
+
+.rail i:nth-child(even) {
+  width: 78%;
+}
+
+@media (max-width: 820px) {
+  .rail {
+    display: none;
+  }
+}

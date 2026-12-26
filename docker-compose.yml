@@ -1,23 +1,15 @@
-# ============================================
-# DOCKER COMPOSE
-# Bonario Stock Management - Full Stack + PostgreSQL
-# NOTE: Cloudflare Tunnel được quản lý bởi tunnel-master
-# ============================================
+# Cloudflare Tunnel được quản lý tập trung tại ../tunnel-master, không chạy cloudflared ở đây.
 
 services:
-  # PostgreSQL Database
   postgres:
     image: postgres:16-alpine
     container_name: bonario-postgres
-    ports:
-      - '5432:5432'
     environment:
       - POSTGRES_DB=bonario_stock
       - POSTGRES_USER=bonario
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD env var is required}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
       - bonario-network
     restart: unless-stopped
@@ -26,32 +18,27 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
 
-  # Frontend (Nginx + Vite build)
   frontend:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: web/Dockerfile
     container_name: bonario-frontend
     ports:
       - '8080:80'
     depends_on:
-      postgres:
-        condition: service_healthy
       backend:
         condition: service_healthy
     networks:
       - bonario-network
+      - shared-tunnel
     restart: unless-stopped
     healthcheck:
-      test: ['CMD', 'curl', '-sf', 'http://localhost:80/']
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://localhost:80/']
       interval: 30s
-      timeout: 3s
+      timeout: 5s
       retries: 3
-      start_period: 10s
 
-  # Backend (Express API Server)
   backend:
     build:
       context: .
@@ -64,49 +51,31 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=4001
-      # Database connection
       - DATABASE_URL=postgresql://bonario:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD env var is required}@postgres:5432/bonario_stock
-      # Odoo connection
       - ODOO_URL=${ODOO_URL:-https://bonario-vietnam.odoo.com}
       - ODOO_DB=${ODOO_DB:-bonario-vietnam}
-      # JWT secret
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET env var is required}
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - bonario-network
+      - shared-tunnel
     restart: unless-stopped
     healthcheck:
-      test:
-        ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:4001/api/health']
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://localhost:4001/api/health']
       interval: 30s
-      timeout: 10s
+      timeout: 5s
       retries: 3
-      start_period: 15s
-
-  # NOTE: Cloudflare Tunnel được quản lý bởi tunnel-master
-  # KHÔNG chạy cloudflared ở đây để tránh conflict!
-  # Tất cả tunnels được quản lý tập trung tại: ../tunnel-master
+      start_period: 10s
 
 networks:
   bonario-network:
     driver: bridge
+  # Mạng của tunnel-master: thiếu mạng này thì tên miền không vào được.
+  shared-tunnel:
+    external: true
+    name: bonario-shared-tunnel
 
 volumes:
   postgres_data:
-
-# ============================================
-# SETUP INSTRUCTIONS:
-# ============================================
-# 1. Create .env file in server/ directory with:
-#    POSTGRES_PASSWORD=your_secure_password
-#    JWT_SECRET=your_secure_jwt_secret
-#    ODOO_URL=https://bonario-vietnam.odoo.com
-#    ODOO_DB=bonario-vietnam
-#
-# 2. Cloudflare Tunnel được quản lý bởi tunnel-master
-#    Xem: ../tunnel-master/README.md
-#
-# 3. Database will auto-initialize on first run with init.sql
-# ============================================

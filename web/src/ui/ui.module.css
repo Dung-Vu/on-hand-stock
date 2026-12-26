@@ -1,0 +1,252 @@
+/* Thẻ, nút, ô nhập, nhãn, bảng dùng chung cho mọi màn ngoài tồn kho. */
+.page {
+  padding-block: 28px 56px;
+}
+
+.card {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.heading {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.01em;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.input::placeholder {
+  color: #68717c;
+  opacity: 1;
+}
+
+.input:focus {
+  border-color: var(--accent);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.input:read-only:not(select),
+.input:disabled {
+  background-color: var(--subtle);
+  color: var(--text-2);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primary,
+.primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.danger,
+.danger:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 86%, #000000);
+}
+
+.dangerText {
+  color: var(--danger);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 9px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.warn {
+  background: var(--low-bg);
+  color: var(--low);
+}
+
+.info {
+  background: var(--incoming-bg);
+  color: var(--incoming);
+}
+
+.neutral {
+  background: var(--out-bg);
+  color: var(--out);
+}
+
+.alert {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-control);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 64px 24px 72px;
+  text-align: center;
+}
+
+.state p {
+  max-width: 460px;
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  text-wrap: balance;
+}
+
+.stateActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 15px;
+}
+
+.table th {
+  height: 38px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  height: 48px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.table tr > :first-child {
+  padding-left: 20px;
+}
+
+.table tr > :last-child {
+  padding-right: 20px;
+}
+
+.table tbody:last-child tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .num {
+  text-align: right;
+}
+
+@media screen and (max-width: 820px) {
+  .page {
+    padding-block: 16px 28px;
+  }
+
+  .heading {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  /* Dưới 16px thì iPhone tự phóng to trang khi chạm vào ô. */
+  .input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .btn {
+    height: 44px;
+  }
+
+  .state {
+    padding-block: 48px 56px;
+  }
+
+  .table tr > :first-child {
+    padding-left: var(--gutter);
+  }
+
+  .table tr > :last-child {
+    padding-right: var(--gutter);
+  }
+}

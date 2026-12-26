@@ -1,0 +1,29 @@
+.badge {
+  display: inline-block;
+  padding: 0 9px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 24px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.low {
+  background: var(--low-bg);
+  color: var(--low);
+}
+
+.held {
+  background: var(--held-bg);
+  color: var(--held);
+}
+
+.incoming {
+  background: var(--incoming-bg);
+  color: var(--incoming);
+}
+
+.out {
+  background: var(--out-bg);
+  color: var(--out);
+}

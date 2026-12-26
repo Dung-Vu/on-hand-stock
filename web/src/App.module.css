@@ -1,0 +1,17 @@
+.app {
+  min-height: 100dvh;
+  padding-bottom: var(--bottom-nav);
+}
+
+/* Thứ tự lớp: cảnh header 0, cánh hoa 1, nội dung 2, chữ và menu ở header 3, thanh dính 20. */
+.petals {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+}

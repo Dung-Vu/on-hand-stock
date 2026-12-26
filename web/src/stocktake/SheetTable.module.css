@@ -1,0 +1,201 @@
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.colSystem {
+  width: 88px;
+}
+
+.colUnit {
+  width: 72px;
+}
+
+.colCount {
+  width: 204px;
+}
+
+.colDiff {
+  width: 92px;
+}
+
+.colNote {
+  width: 20%;
+}
+
+.colBy {
+  width: 116px;
+}
+
+/* Màn hẹp nhường chỗ cho tên món. */
+@media screen and (max-width: 1240px) {
+  .colUnit {
+    width: 62px;
+  }
+
+  .colCount {
+    width: 198px;
+  }
+
+  .colDiff {
+    width: 74px;
+  }
+
+  .colNote {
+    width: 17%;
+  }
+
+  .colBy {
+    width: 108px;
+  }
+}
+
+.table thead th {
+  position: sticky;
+  top: var(--sheet-bar);
+  z-index: 3;
+  height: 38px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table thead th:first-child,
+.group th {
+  padding-left: 20px;
+}
+
+.table thead th:is(:nth-child(2), :nth-child(4), :nth-child(5)) {
+  text-align: right;
+}
+
+.group th {
+  position: sticky;
+  top: calc(var(--sheet-bar) + 38px);
+  z-index: 2;
+  height: 36px;
+  padding-block: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--subtle);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.group small {
+  margin-left: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 450;
+}
+
+@media screen and (max-width: 820px) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table colgroup {
+    display: none;
+  }
+
+  /* Tên cột nằm đúng trên các ô ở dòng số của từng món. */
+  .table thead {
+    position: sticky;
+    top: var(--sheet-bar);
+    z-index: 3;
+    display: block;
+  }
+
+  .table thead tr {
+    display: grid;
+    grid-template-columns: var(--count-cols);
+    column-gap: 8px;
+    align-items: center;
+    height: 26px;
+    padding: 0 var(--gutter);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .table thead th {
+    position: static;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .table thead th:is(:nth-child(2), :nth-child(5)) {
+    text-align: left;
+  }
+
+  .table thead th:nth-child(5) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .table thead th:nth-child(4) {
+    grid-column: 4;
+  }
+
+  .table thead th:is(:first-child, :nth-child(6), :nth-child(7)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .group {
+    position: sticky;
+    top: calc(var(--sheet-bar) + 26px);
+    z-index: 2;
+    display: block;
+  }
+
+  .group th {
+    position: static;
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 var(--gutter);
+  }
+
+  .table {
+    --count-cols: 58px 40px minmax(0, 1fr) auto;
+  }
+}
+
+/* A4 dọc còn 186mm: các cột số vừa đủ, phần còn lại cho tên món. */
+@media print {
+  .colSystem {
+    width: 19mm;
+  }
+
+  .colUnit {
+    width: 15mm;
+  }
+
+  .colCount {
+    width: 20mm;
+  }
+
+  .colDiff {
+    width: 14mm;
+  }
+
+  .colNote {
+    width: 32mm;
+  }
+
+  .colBy {
+    width: 22mm;
+  }
+}

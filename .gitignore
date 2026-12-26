@@ -25,7 +25,7 @@ dist-ssr/
 *.sln
 *.sw?
 
-# Environment variables - CRITICAL: Never commit credentials
+# Environment variables
 .env
 .env.local
 .env.production
@@ -41,10 +41,13 @@ server/.env.*.local
 server/.env.production.bak*
 server/.env*.bak*
 
+# Golden snapshots (chứa dữ liệu thật, không commit)
+golden/
+
 # Generated Excel exports
 ORDST_*.xlsx
 
-# Cloudflare Tunnel credentials - NEVER commit
+# Cloudflare Tunnel credentials
 credentials.json
 *.json.credentials
 tunnel-credentials.json
