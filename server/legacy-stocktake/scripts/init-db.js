@@ -7,7 +7,7 @@ import { config } from 'dotenv';
 config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const sqlPath = path.resolve(__dirname, '../../database/init.sql');
+const sqlPath = path.resolve(__dirname, '../../../database/init.sql');
 
 function getClientConfig() {
   if (process.env.DATABASE_URL) {

@@ -7,7 +7,7 @@ import bcrypt from 'bcrypt';
 import { Pool } from 'pg';
 import { config } from 'dotenv';
 
-config({ path: '.env.production' });
+config();
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,

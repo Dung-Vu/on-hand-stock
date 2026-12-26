@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import type { GimmerstaService } from './service.ts';
 
 export function createGimmerstaRouter(service: GimmerstaService): Router {
