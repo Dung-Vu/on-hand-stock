@@ -1,10 +1,10 @@
 /** Dưới mức này cột nhóm hàng đã ẩn: cảnh nằm trong dòng trang, CSS lo hết. */
 const WIDE = window.matchMedia('(min-width: 821px)');
-/** Rộng / cao của cảnh, khớp SCENE và aspect-ratio trong CSS. */
-const RATIO = 1000 / 1010;
-const MAX_WIDTH = 372;
+/** Rộng / cao của cảnh, khớp aspect-ratio trong CSS. */
+const RATIO = 760 / 488;
+const MAX_WIDTH = 420;
 /** Nhỏ hơn thế thì mặt người không còn đọc được: thà không hiện. */
-const MIN_HEIGHT = 170;
+const MIN_HEIGHT = 130;
 /** Thu nhỏ tới mức này mà đủ chỗ cho cả danh sách thì danh sách khỏi phải cuộn. */
 const SHRINK = 0.8;
 const EDGE_GAP = 14;
