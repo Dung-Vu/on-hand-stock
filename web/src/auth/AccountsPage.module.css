@@ -1,0 +1,132 @@
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.head p {
+  margin: 0;
+  color: var(--good);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 14px;
+  padding: 18px 20px 20px;
+}
+
+.create > p {
+  grid-column: 1 / -1;
+}
+
+.list {
+  margin-top: 16px;
+  overflow: hidden;
+}
+
+.username {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lastLogin {
+  color: var(--text-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.actions > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.actions > div button {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 14px;
+}
+
+/* "Khoá" và "Mở khoá" rộng bằng nhau để các nút thẳng cột. */
+.actions > div button:last-child {
+  min-width: 86px;
+}
+
+.table .actions {
+  height: 56px;
+}
+
+@media (max-width: 820px) {
+  .create {
+    grid-template-columns: minmax(0, 1fr) 136px;
+    padding: 16px;
+  }
+
+  .create > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .list {
+    margin-inline: calc(-1 * var(--gutter));
+    border-width: 1px 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 14px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table tr > td:nth-child(n) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .role {
+    grid-row: 2;
+    font-size: 14px;
+  }
+
+  .status,
+  .lastLogin {
+    justify-self: end;
+  }
+
+  .table tr > .actions:nth-child(n) {
+    grid-column: 1 / -1;
+    height: auto;
+    margin-top: 8px;
+  }
+
+  .actions > div {
+    justify-content: flex-start;
+  }
+
+  .actions > div button {
+    height: 44px;
+  }
+}

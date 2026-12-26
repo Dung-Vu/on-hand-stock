@@ -1,0 +1,99 @@
+.print-only {
+  display: none;
+}
+
+/* Chỉ phiếu kiểm kho có nút in. Bảng giữ bố cục máy tính, bỏ mọi thứ không thuộc chứng từ. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff;
+    color: #000000;
+    font-size: 10pt;
+  }
+
+  [data-print='hide'],
+  header,
+  aside,
+  nav,
+  dialog,
+  .skip-link {
+    display: none !important;
+  }
+
+  .wrap {
+    width: auto;
+  }
+
+  .print-only {
+    display: block;
+    margin-bottom: 10pt;
+  }
+
+  .print-only h2 {
+    margin: 0 0 3pt;
+    font-size: 14pt;
+  }
+
+  .print-only p {
+    margin: 0;
+  }
+
+  .print-signatures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16pt;
+    margin: 20pt 0 0;
+    text-align: center;
+    break-inside: avoid;
+    /* Chỗ ký luôn đi cùng vài dòng cuối của bảng, không đứng một mình một trang. */
+    break-before: avoid;
+  }
+
+  .print-signatures strong,
+  .print-signatures span {
+    display: block;
+  }
+
+  .print-signatures span {
+    margin-top: 2pt;
+    font-size: 9pt;
+  }
+
+  .print-signatures i {
+    display: block;
+    height: 56pt;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  th[scope='colgroup'] {
+    break-after: avoid;
+  }
+
+  main th,
+  main td {
+    position: static !important;
+    height: auto !important;
+    padding: 4pt 5pt !important;
+    border-bottom: 0.5pt solid #bbbbbb !important;
+    background: none !important;
+    color: #000000 !important;
+    font-size: 9.5pt !important;
+    line-height: 1.3 !important;
+  }
+
+  main thead th {
+    border-bottom: 1pt solid #000000 !important;
+    font-weight: 700 !important;
+  }
+
+  main td * {
+    color: inherit !important;
+    font-size: inherit !important;
+  }
+}

@@ -1,0 +1,331 @@
+.dialog {
+  width: min(760px, 100vw - 48px);
+  max-height: min(640px, 100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgb(16 24 40 / 24%);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* Chỉ đặt display khi mở để không đè trạng thái đóng mặc định của <dialog>. */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog:modal,
+.dialog::backdrop {
+  overscroll-behavior: contain;
+}
+
+/* Hộp tự nhận focus lúc mở nên không vẽ vòng quanh vỏ; nút bên trong vẫn có :focus-visible. */
+.dialog:focus {
+  outline: none;
+}
+
+.dialog::backdrop {
+  background: rgb(16 24 40 / 42%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: rise 0.18s ease-out;
+  }
+
+  .dialog[open]::backdrop {
+    animation: fade 0.18s ease-out;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.summary {
+  padding: 28px;
+  overflow-y: auto;
+}
+
+.category {
+  margin: 0 0 6px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+}
+
+.title span {
+  color: var(--text-2);
+}
+
+.title b {
+  font-weight: 650;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+
+.badges > span:last-child:not([class]) {
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--out-bg);
+  color: var(--out);
+  font-size: 13px;
+  line-height: 24px;
+  font-weight: 550;
+}
+
+.available,
+.stats {
+  margin: 0;
+}
+
+.available {
+  margin-top: 28px;
+}
+
+.available dt {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.available dd {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.available dd:last-child {
+  margin-bottom: 0;
+}
+
+.available b {
+  margin-right: 3px;
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.available .warehouse {
+  font-weight: 600;
+}
+
+.details {
+  padding: 24px 28px 28px;
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.details:focus-visible {
+  outline-offset: -2px;
+}
+
+.stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stats dt {
+  color: var(--text-2);
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.details section {
+  margin-top: 24px;
+}
+
+.details h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.others {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.others th,
+.others td {
+  height: 38px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+}
+
+.others thead th {
+  height: 28px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.others th:first-child {
+  text-align: left;
+}
+
+.others td:nth-child(2) {
+  font-weight: 650;
+}
+
+.others button {
+  min-height: 36px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.others button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lots li {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--out-bg);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px 14px 28px;
+  border-top: 1px solid var(--line);
+}
+
+.actions > span {
+  flex: 1;
+  color: var(--good);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.actions > .copyError {
+  color: var(--danger);
+}
+
+.btn {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+
+.btn:hover {
+  background: var(--hover);
+}
+
+.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.primary:hover {
+  background: var(--accent-strong);
+}
+
+@media (max-width: 700px) {
+  .dialog {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .columns {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .summary {
+    padding: 20px 20px 18px;
+    overflow: visible;
+  }
+
+  .title {
+    font-size: 18px;
+    line-height: 25px;
+  }
+
+  .available {
+    margin-top: 18px;
+  }
+
+  .details {
+    padding: 8px 20px 20px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    overflow: visible;
+  }
+
+  .others th,
+  .others td {
+    height: 44px;
+  }
+
+  .others button {
+    min-height: 44px;
+  }
+
+  .actions {
+    padding: 12px 20px;
+  }
+
+  .btn {
+    height: 44px;
+  }
+}
