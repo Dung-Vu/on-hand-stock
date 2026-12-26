@@ -1,81 +1,47 @@
 # Bonario Stock
 
-Web app quản lý tồn kho và kiểm kho cho Bonario.
+App nội bộ tra cứu tồn kho Bonario và Ordinaire đọc từ Odoo, kèm tra tồn nhà cung cấp ARTE và Gimmersta.
 
-## Stack
+## Cấu trúc workspace
 
-| Phần     | Công nghệ                    |
-| -------- | ---------------------------- |
-| Web      | Vite, JavaScript             |
-| API      | Express, PostgreSQL, JWT     |
-| Realtime | WebSocket                    |
-| Cache    | Redis tùy chọn               |
+- `shared/` — hợp đồng dữ liệu dùng chung (`shared/catalog.ts`).
+- `server/` — Express 5 API chạy thẳng TypeScript trên Node 22 (không bước build), xác thực env bằng Zod, đệm RAM 5 phút (trả số cũ tối đa 30 phút khi Odoo lỗi).
+- `web/` — giao diện frontend (cùng origin qua Vite proxy / nginx).
 
-## Chức năng
+## API chính
 
-- Tra cứu tồn kho theo kho, category và từ khóa.
-- Xem hàng incoming và fabric products.
-- Kiểm kho theo `tháng + kho`.
-- Lưu, lock, unlock và complete phiếu kiểm kho.
-- Quản lý user theo role `admin` và `counter`.
-- Export CSV, Excel và PDF.
+- `GET /api/catalog` — toàn bộ tồn kho 2 công ty theo `CatalogResponse`. Thêm `?refresh=1` để bỏ qua đệm (tối đa 1 lần gọi Odoo mỗi 15 giây toàn hệ thống).
+- `GET /api/arte/batches?reference=...` — tra danh sách lô hàng ARTE.
+- `POST /api/arte/check` — kiểm tra tồn kho ARTE theo mã, lô, số lượng.
+- `GET /api/gimmersta/stock?product=...` — tra tồn kho Gimmersta.
+- `GET /api/health` — trả `{"status":"ok"}`.
 
-## Chạy nhanh
+## Chạy dev
+
+Yêu cầu Node 22+ và pnpm 11.5.1.
 
 ```bash
 pnpm install
-cd server && pnpm install && cd ..
 cp server/.env.example server/.env
-cd server && pnpm run db:init && cd ..
+# Điền ODOO_URL, ODOO_DB, ODOO_USER_ID, ODOO_API_KEY vào server/.env
+pnpm dev
 ```
 
-Backend:
+Kiểm tra chất lượng:
 
 ```bash
-cd server
-pnpm run dev
+pnpm typecheck
+pnpm test
 ```
 
-Frontend:
-
-```bash
-pnpm run dev
-```
-
-Docker:
+## Chạy Docker
 
 ```bash
 cp server/.env.example server/.env.production
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
-## Ports
+## Tài liệu thêm
 
-| Dịch vụ         | URL                                |
-| --------------- | ---------------------------------- |
-| Frontend dev    | `http://localhost:5178`            |
-| Backend API     | `http://localhost:4001`            |
-| WebSocket       | `ws://localhost:4001/ws`           |
-| Docker frontend | `http://localhost:8080`            |
-| Health check    | `http://localhost:4001/api/health` |
-
-## Tài liệu
-
-- [Setup auth, database và stocktake](./docs/SETUP.md)
-- [Port guide](./docs/PORTS.md)
+- [Setup môi trường & legacy stocktake](./docs/SETUP.md)
 - [Scripts](./scripts/README.md)
-
-## Trước khi push
-
-```bash
-pnpm run build
-pnpm audit --audit-level high
-cd server
-pnpm audit --audit-level high
-```
-
-## Không commit
-
-- `.env`, `server/.env`, token, password, private key, file backup `.env*.bak*`.
-- `credentials.json` và credentials Cloudflare.
-- `node_modules/`, `dist/`, `.venv/`, log, file tạm, file Excel export `ORDST_*.xlsx`.

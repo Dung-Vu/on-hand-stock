@@ -1,13 +1,8 @@
-# ============================================
-# GitHub Actions CI/CD Pipeline
-# Bonario Stock Management
-# ============================================
-
-name: CI/CD Pipeline
+name: CI
 
 on:
   push:
-    branches: [main, develop, staging]
+    branches: [main, staging]
   pull_request:
     branches: [main, staging]
 
@@ -15,15 +10,12 @@ env:
   NODE_VERSION: '22'
 
 jobs:
-  # ============================================
-  # Lint & Type Check
-  # ============================================
-  lint:
-    name: Lint & Validate
+  check:
+    name: Check
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup pnpm
@@ -41,85 +33,23 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run linter (if available)
-        run: pnpm run --if-present lint
+      - name: Typecheck
+        run: pnpm typecheck
 
-  # ============================================
-  # Build & Test
-  # ============================================
-  build:
-    name: Build Application
-    runs-on: ubuntu-latest
-    needs: lint
+      - name: Test
+        run: pnpm test
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Build
+        run: pnpm run --if-present build
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.5.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build application
-        run: pnpm run build
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-          retention-days: 7
-
-  # ============================================
-  # Build Server
-  # ============================================
-  build-server:
-    name: Build Server
-    runs-on: ubuntu-latest
-    needs: lint
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.5.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-          cache-dependency-path: server/pnpm-lock.yaml
-
-      - name: Install server dependencies
-        working-directory: ./server
-        run: pnpm install --prod --frozen-lockfile
-
-  # ============================================
-  # Docker Build (only on main)
-  # ============================================
   docker:
     name: Build Docker Images
     runs-on: ubuntu-latest
-    needs: [build, build-server]
+    needs: [check]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
@@ -129,7 +59,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./Dockerfile
+          file: ./web/Dockerfile
           push: false
           tags: bonario-stock:ci
           cache-from: type=gha,scope=frontend

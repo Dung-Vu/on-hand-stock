@@ -1,48 +1,42 @@
 # Dependencies
 node_modules/
-server/node_modules/
+**/node_modules/
 
 # Build output
 dist/
+web/dist/
 
-# Environment files
+# Environment & credentials
 .env
-.env.local
-.env.*.local
+.env.*
 server/.env*
+credentials.json
+*.json.credentials
+tunnel-credentials.json
 
-# Logs
+# Golden & local data
+golden/
+coverage/
+logs/
 *.log
-npm-debug.log*
+*.tmp
+*.temp
+.cache/
 
-# OS files
+# Non-runtime directories & tests
+.git/
+.github/
+docs/
+scripts/
+src/
+public/
+**/*.test.ts
+**/*.test.js
+
+# OS & IDE
 .DS_Store
 Thumbs.db
-
-# IDE
 .idea/
 .vscode/
 *.swp
 *.swo
-
-# Test coverage
-coverage/
-
-# Temp files
-*.tmp
-*.temp
-
-# Test files (not needed in production)
-server/scripts/test-*.js
-server/test-*.js
-
-# Old/unused files
-app.js
-config.js
-cloudflared/
-
-# Python files (if not used)
-.venv/
-__pycache__/
-*.py[cod]
-ai_service.py
