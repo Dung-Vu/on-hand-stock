@@ -1,11 +1,9 @@
-import { BanhChung } from '../theme/banh-chung';
 import styles from './EmptyState.module.css';
 
 export interface EmptyStateProps {
   warehouse: string;
   q: string;
   otherWarehouseMatches: number;
-  isTet: boolean;
   onSearchAllWarehouses: () => void;
   onClearFilters: () => void;
 }
@@ -18,7 +16,6 @@ export function EmptyState({
   warehouse,
   q,
   otherWarehouseMatches,
-  isTet,
   onSearchAllWarehouses,
   onClearFilters,
 }: EmptyStateProps) {
@@ -34,11 +31,9 @@ export function EmptyState({
 
   return (
     <div className={styles.empty} role="status">
-      {isTet ? <BanhChung /> : null}
-      <p className={styles.sentence}>{sentence}</p>
+      <p>{sentence}</p>
       <button
         type="button"
-        className={styles.button}
         onClick={inOtherWarehouses ? onSearchAllWarehouses : onClearFilters}
       >
         {inOtherWarehouses ? 'Tìm ở mọi kho' : 'Xem tất cả'}

@@ -3,7 +3,7 @@ import styles from './SearchBox.module.css';
 
 export interface SearchBoxProps {
   value: string;
-  /** Ô tìm có hai bản (dải đầu và thanh dính); chỉ bản đang hiện nhận phím tắt "/". */
+  /** Ô tìm có hai bản (header và thanh dính); chỉ bản đang hiện nhận phím tắt "/". */
   active: boolean;
   onChange: (next: string) => void;
 }
@@ -31,8 +31,8 @@ export function SearchBox({ value, active, onChange }: SearchBoxProps) {
     <div className={styles.search}>
       <label className={styles.field}>
         <svg viewBox="0 0 20 20" aria-hidden="true">
-          <circle cx="8.5" cy="8.5" r="6" strokeWidth="2.4" />
-          <path d="m13 13 5.2 5.2" strokeWidth="3" />
+          <circle cx="8.5" cy="8.5" r="6" />
+          <path d="m13 13 5 5" />
         </svg>
         <span className="sr-only">Tìm tên, mã hàng hoặc số lô</span>
         <input
@@ -67,7 +67,7 @@ export function SearchBox({ value, active, onChange }: SearchBoxProps) {
           }}
         >
           <svg viewBox="0 0 12 12" aria-hidden="true">
-            <path d="m1.5 1.5 9 9m0-9-9 9" strokeWidth="2" />
+            <path d="m1.5 1.5 9 9m0-9-9 9" />
           </svg>
         </button>
       ) : null}

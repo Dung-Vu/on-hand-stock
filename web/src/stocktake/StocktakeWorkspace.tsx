@@ -7,7 +7,6 @@ export interface StocktakeWorkspaceProps {
   user: User | null;
   checkingSession: boolean;
   sheetId: number | null;
-  isTet: boolean;
   warehouses: readonly string[];
   onOpenSheet: (sheetId: number) => void;
   onBackToList: () => void;
@@ -17,7 +16,6 @@ export function StocktakeWorkspace({
   user,
   checkingSession,
   sheetId,
-  isTet,
   warehouses,
   onOpenSheet,
   onBackToList,
@@ -35,7 +33,7 @@ export function StocktakeWorkspace({
   }
 
   if (sheetId !== null) {
-    return <SheetPage sheetId={sheetId} user={user} isTet={isTet} onBack={onBackToList} />;
+    return <SheetPage sheetId={sheetId} user={user} onBack={onBackToList} />;
   }
 
   return <SheetListPage warehouses={warehouses} onOpenSheet={onOpenSheet} />;

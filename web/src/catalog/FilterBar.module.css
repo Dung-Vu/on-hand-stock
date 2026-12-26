@@ -1,165 +1,127 @@
 .bar {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 52px;
-  padding: 0 16px;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 57px;
+  padding: 10px 16px 10px 12px;
+}
+
+.bar select {
+  display: none;
 }
 
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
 .chips button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 3px;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
+  transition: background-color 0.15s;
 }
 
 .chips button:hover {
-  background: var(--nen);
+  background: var(--hover);
 }
 
-.chips span {
-  color: var(--phu);
-}
-
-.chips .low {
-  color: var(--low);
-}
-
-.chips .held {
-  color: var(--held);
-}
-
-.chips .incoming {
-  color: var(--incoming);
-}
-
-.chips .out {
-  color: var(--out);
-}
-
-.chips [aria-pressed='true'],
-.chips [aria-pressed='true']:hover {
-  background: var(--go);
-  color: var(--nga);
+.chips button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 650;
 }
 
-.chips [aria-pressed='true'] > * {
+.chips span {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 450;
+}
+
+.chips button[aria-pressed='true'] span {
   color: inherit;
+}
+
+.chips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.in {
+  color: #2f9464;
+}
+
+.low {
+  color: #d98a1f;
+}
+
+.held {
+  color: #9a63ab;
+}
+
+.incoming {
+  color: #3f86b9;
+}
+
+.out {
+  color: #9aa3ae;
 }
 
 .freshness {
   display: flex;
+  flex: none;
   align-items: center;
-  margin-left: auto;
-  color: var(--phu);
-  font-size: 14px;
+  gap: 12px;
+  color: var(--text-2);
+  font-size: 13px;
   white-space: nowrap;
 }
 
 .freshness button {
-  height: 32px;
-  margin-left: 20px;
-  color: var(--dam);
-  font-weight: 650;
+  height: 34px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.freshness button:hover:enabled {
+.freshness button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.freshness button:disabled {
-  color: var(--phu);
-  cursor: default;
-}
-
-.categorySelect,
-.statusSelect {
-  display: none;
-  appearance: none;
-  min-width: 0;
-  height: 36px;
-  padding: 0 30px 0 12px;
-  border: 1px solid var(--phu);
-  border-radius: 3px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  background:
-    linear-gradient(45deg, transparent 50%, var(--dam) 50%) right 17px center / 6px 6px no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--dam) 50%) right 11px center / 6px 6px no-repeat,
-    var(--mat);
-}
-
-@media (max-width: 1663px) {
+@media (max-width: 820px) {
   .bar {
-    padding: 0 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px var(--gutter);
   }
-}
 
-@media (max-width: 1359px) {
-  .categorySelect {
+  .bar select {
     display: block;
-    width: 216px;
-    margin-right: 6px;
-  }
-
-  .chips {
-    gap: 0;
-  }
-
-  .chips button {
-    padding: 0 8px;
-    font-size: 13.5px;
-  }
-}
-
-/* Hẹp hơn thì các nút tình trạng không đủ một hàng: gom vào ô chọn thứ hai. */
-@media (max-width: 1023px) {
-  .chips {
-    display: none;
-  }
-
-  .categorySelect,
-  .statusSelect {
-    display: block;
-    width: 224px;
+    width: 100%;
+    min-width: 0;
     height: 44px;
-    margin: 0 4px 0 0;
-  }
-}
-
-@media (max-width: 759px) {
-  .bar {
-    height: 50px;
-    padding: 0 6px;
-    gap: 6px;
+    padding: 0 6px 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--surface);
+    font-size: 16px;
+    text-overflow: ellipsis;
   }
 
-  .bar .freshness {
+  .chips,
+  .freshness {
     display: none;
-  }
-
-  .categorySelect,
-  .statusSelect {
-    flex: 1;
-    margin: 0;
-    font-size: 15px;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .chips button {
-    transition: background-color 0.12s;
   }
 }

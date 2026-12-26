@@ -1,55 +1,46 @@
 .group {
-  display: flex;
   flex: none;
+  display: flex;
   padding: 3px;
-  background: var(--go);
-  border-radius: 3px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 26%);
 }
 
 .group button {
-  height: 28px;
+  position: relative;
+  height: 32px;
   padding: 0 14px;
-  border-radius: 2px;
-  color: var(--nga);
-  font-size: 14.5px;
+  border-radius: 7px;
+  color: #ffffff;
+  font-size: 14px;
   font-weight: 550;
-  white-space: nowrap;
+  transition:
+    background-color 0.16s,
+    color 0.16s;
 }
 
-.group [aria-pressed='true'] {
-  background: var(--nga);
-  color: var(--go);
-  font-weight: 700;
+.group button:hover {
+  background: rgb(255 255 255 / 12%);
 }
 
-@media (max-width: 1663px) {
-  .group {
-    padding: 2px;
-  }
+.group button[aria-pressed='true'] {
+  background: #ffffff;
+  color: var(--accent-strong);
+  font-weight: 650;
+}
 
+.group button:focus-visible {
+  outline-color: #ffffff;
+}
+
+@media (max-width: 820px) {
   .group button {
-    height: 26px;
     padding: 0 11px;
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 759px) {
-  .group {
-    padding: 3px;
   }
 
-  .group button {
-    position: relative;
-    height: 34px;
-    padding: 0 9px;
-    font-size: 13.5px;
-  }
-
-  /* Nhìn cao 34px nhưng chạm được 44px, dừng trước ô tìm. */
   .group button::after {
     content: '';
     position: absolute;
-    inset: -6px 0 -4px;
+    inset: -6px 0;
   }
 }

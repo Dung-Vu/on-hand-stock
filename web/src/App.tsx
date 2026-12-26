@@ -13,9 +13,8 @@ import { useCatalog } from './api/useCatalog';
 import { useSession } from './auth/session';
 import { CatalogPage } from './catalog/CatalogPage';
 import { selectCatalog, tokenizeQuery } from './catalog/select';
-import { Band } from './layout/Band';
+import { Header } from './layout/Header';
 import { MainNav } from './layout/MainNav';
-import tray from './layout/Tray.module.css';
 import { getSeasonInfo } from './theme/tet/season';
 import {
   parseUrlState,
@@ -25,6 +24,7 @@ import {
   type AppUrlState,
   type ScreenKey,
 } from './url-state';
+import styles from './App.module.css';
 
 // Tách kiểm kho, tài khoản và trang nhà cung cấp thành chunk riêng để JS tải lần đầu <= 90 KB gzip.
 const StocktakeWorkspace = lazy(() => import('./stocktake/StocktakeWorkspace'));
@@ -36,11 +36,14 @@ const SandbergPage = lazy(() =>
   import('./suppliers/SandbergPage').then((mod) => ({ default: mod.SandbergPage }))
 );
 
-// Trùng --son trong tokens.css để thanh trạng thái điện thoại liền màu với mặt sơn.
+// Trùng --accent-strong trong tokens.css để thanh trạng thái điện thoại liền màu với header.
 const THEME_COLORS: Record<CompanyKey, string> = {
-  bonario: '#96180F',
-  ordinaire: '#2E5E1F',
+  bonario: '#96190f',
+  ordinaire: '#175236',
 };
+
+// Cánh hoa rơi chỉ để trang trí nên tải sau, không tính vào JS lần đầu.
+const Petals = lazy(() => import('./theme/tet/Petals').then((mod) => ({ default: mod.Petals })));
 
 const NO_ITEMS: readonly StockItem[] = [];
 
@@ -148,7 +151,7 @@ export function App() {
   }, [allItems]);
 
   const fallback = (
-    <main id="main-content" className="wrap" style={{ paddingTop: 24 }} tabIndex={-1}>
+    <main id="main-content" className="wrap" style={{ paddingBlock: 24 }} tabIndex={-1}>
       <p>Đang tải trang…</p>
     </main>
   );
@@ -157,8 +160,16 @@ export function App() {
     commit((prev) => ({ ...prev, screen: next, sheetId: null }));
 
   return (
-    <div className={tray.tray}>
-      <Band
+    <div className={styles.app}>
+      {season.isTet ? (
+        <div className={styles.petals} aria-hidden="true" data-print="hide">
+          <Suspense>
+            <Petals company={urlState.company} />
+          </Suspense>
+        </div>
+      ) : null}
+
+      <Header
         urlState={urlState}
         season={season}
         user={session.user}
@@ -171,28 +182,26 @@ export function App() {
         onLogout={session.logout}
       />
 
-      {screen === 'stock' ? (
-        <CatalogPage
-          urlState={urlState}
-          selection={selection}
-          searchTokens={searchTokens}
-          catalog={catalogState.data}
-          refreshing={catalogState.refreshing}
-          error={catalogState.error}
-          season={season}
-          onFilterChange={(patch) => commit((prev) => ({ ...prev, ...patch }))}
-          onRefresh={catalogState.refresh}
-          onReload={catalogState.reload}
-        />
-      ) : (
-        <div className={tray.page}>
+      <div className={styles.content}>
+        {screen === 'stock' ? (
+          <CatalogPage
+            urlState={urlState}
+            selection={selection}
+            searchTokens={searchTokens}
+            catalog={catalogState.data}
+            refreshing={catalogState.refreshing}
+            error={catalogState.error}
+            onFilterChange={(patch) => commit((prev) => ({ ...prev, ...patch }))}
+            onRefresh={catalogState.refresh}
+            onReload={catalogState.reload}
+          />
+        ) : (
           <Suspense fallback={fallback}>
             {screen === 'stocktake' ? (
               <StocktakeWorkspace
                 user={session.user}
                 checkingSession={session.checking}
                 sheetId={urlState.sheetId}
-                isTet={season.isTet}
                 warehouses={allWarehouseNames}
                 onOpenSheet={(sheetId) =>
                   commit((prev) => ({ ...prev, screen: 'stocktake', sheetId }))
@@ -212,9 +221,9 @@ export function App() {
             ) : (
               <SandbergPage />
             )}
-          </Suspense>
-        </div>
-      )}
+            </Suspense>
+        )}
+      </div>
 
       <MainNav urlState={urlState} placement="bottom" onScreenChange={changeScreen} />
     </div>

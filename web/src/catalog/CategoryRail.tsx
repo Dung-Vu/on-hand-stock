@@ -3,7 +3,7 @@ import type { CategoryOption } from './select';
 import styles from './CategoryRail.module.css';
 
 const LOADING_ROWS = 8;
-const TOP_UNDER_BAR = 68;
+const TOP_UNDER_BAR = 72;
 const BOTTOM_GAP = 12;
 
 export interface CategoryRailProps {

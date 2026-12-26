@@ -1,8 +1,7 @@
 import type { CompanyKey } from '@shared/catalog';
 import type { Sheet, User } from '@shared/stocktake';
 import { formatDateVN, formatVietnamTime } from '../theme/tet/season';
-import { FirecrackerProgress } from './FirecrackerProgress';
-import { LockSeal } from './LockSeal';
+import { CountProgress } from './CountProgress';
 import type { DroppedItemNotice } from './save-queue';
 import { SheetExtras, SheetFilterTools } from './SheetFilterTools';
 import {
@@ -17,7 +16,6 @@ export interface SheetHeaderProps {
   sheet: Sheet;
   user: User;
   counts: SheetCounts;
-  isTet: boolean;
   q: string;
   filter: LineFilter;
   companyFilter: CompanyKey | '';
@@ -41,7 +39,7 @@ export interface SheetHeaderProps {
 }
 
 export function SheetHeader(props: SheetHeaderProps) {
-  const { sheet, user, counts, pendingCount, online, isTet } = props;
+  const { sheet, user, counts, pendingCount, online } = props;
   const locked = sheet.status === 'locked';
   const titleText = `${formatWarehouseHeading(sheet.warehouse)}, tháng ${formatMonthVN(sheet.month)}`;
   const subtitleText =
@@ -63,7 +61,7 @@ export function SheetHeader(props: SheetHeaderProps) {
               <p className={styles.subtitle}>{subtitleText}</p>
             </div>
 
-            {locked ? <LockSeal className={styles.seal} /> : null}
+            {locked ? <span className={styles.lockedBadge}>Đã chốt</span> : null}
 
             <div className={`${styles.acts} ${styles.onlyDesktop}`}>
               <button
@@ -112,10 +110,10 @@ export function SheetHeader(props: SheetHeaderProps) {
         </div>
       </div>
 
-      {/* Chỉ giữ dính phần gọn (dây pháo, tiến độ, tìm & lọc) để mở bàn phím điện thoại không che hết. */}
+      {/* Chỉ giữ dính phần gọn (tiến độ, tìm & lọc) để mở bàn phím điện thoại không che hết. */}
       <div className={styles.stickyBar} data-print="hide" data-testid="sheet-sticky">
         <div className="wrap">
-          <FirecrackerProgress counted={counts.counted} total={counts.total} isTet={isTet} />
+          <CountProgress counted={counts.counted} total={counts.total} />
 
           <div className={styles.prog}>
             <span>

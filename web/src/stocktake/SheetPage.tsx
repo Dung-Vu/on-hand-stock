@@ -1,7 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { CompanyKey } from '@shared/catalog';
 import type { User } from '@shared/stocktake';
-import { BanhChung } from '../theme/banh-chung';
 import { mergePendingLines } from './pending';
 import { SheetConfirmDialog, type ConfirmDialogMode } from './SheetConfirmDialog';
 import { SheetHeader } from './SheetHeader';
@@ -20,11 +19,10 @@ import styles from './SheetPage.module.css';
 export interface SheetPageProps {
   sheetId: number;
   user: User;
-  isTet: boolean;
   onBack: () => void;
 }
 
-export function SheetPage({ sheetId, user, isTet, onBack }: SheetPageProps) {
+export function SheetPage({ sheetId, user, onBack }: SheetPageProps) {
   const sync = useSheetSync(sheetId, user, onBack);
   const [q, setQ] = useState('');
   const deferredQ = useDeferredValue(q);
@@ -95,7 +93,6 @@ export function SheetPage({ sheetId, user, isTet, onBack }: SheetPageProps) {
         sheet={sheet}
         user={user}
         counts={counts}
-        isTet={isTet}
         q={q}
         filter={filter}
         companyFilter={companyFilter}
@@ -128,7 +125,6 @@ export function SheetPage({ sheetId, user, isTet, onBack }: SheetPageProps) {
           <div className={styles.sheet}>
             {isDoneEmpty ? (
               <div className={styles.stateBox}>
-                {isTet ? <BanhChung /> : null}
                 <h3>Đã đếm đủ {counts.total} món</h3>
                 <p>Không còn sản phẩm nào chưa đếm trong phiếu này.</p>
                 {!locked ? (

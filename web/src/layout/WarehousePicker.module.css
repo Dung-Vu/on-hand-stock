@@ -1,0 +1,106 @@
+.pills {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pills::-webkit-scrollbar {
+  display: none;
+}
+
+.pills button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.pills button:focus-visible {
+  outline-offset: -2px;
+}
+
+.pills span {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 450;
+}
+
+.pills button:hover {
+  border-color: #c3c9d1;
+  background: var(--hover);
+}
+
+.pills button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.pills button[aria-pressed='true']:focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -4px;
+}
+
+.pills button[aria-pressed='true'] span {
+  color: inherit;
+}
+
+.pills i {
+  flex: none;
+  width: 104px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--line);
+}
+
+.select {
+  height: 40px;
+  max-width: 132px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  font-size: 16px;
+  font-weight: 550;
+}
+
+@media (max-width: 820px) {
+  .pills {
+    padding-inline: var(--gutter);
+  }
+
+  /* Nút nhìn cao 36 nhưng vùng chạm 44. */
+  .pills button {
+    position: relative;
+    margin-block: 4px;
+    overflow: visible;
+  }
+
+  .pills button::after {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+
+  .pills i {
+    margin-block: 4px;
+  }
+
+  .select {
+    height: 44px;
+  }
+}

@@ -1,27 +1,21 @@
 import { memo, type CSSProperties, type MouseEvent } from 'react';
-import type { CompanyKey, StockItem } from '@shared/catalog';
-import { LatKnot } from '../theme/tet/LatKnot';
+import type { StockItem } from '@shared/catalog';
 import { formatDateVN } from '../theme/tet/season';
 import { highlightParts, splitItemName, unitLabel } from './item-text';
 import {
-  STATUS_LABELS,
   formatLotsCell,
   formatNumber,
   type StockGroup,
   type VisibleColumns,
 } from './select';
-import { StatusIcon } from './StatusIcon';
+import { StatusBadge } from './StatusBadge';
 import styles from './StockTable.module.css';
 
 export interface StockTableProps {
   groups: readonly StockGroup[];
   columns: VisibleColumns;
-  company: CompanyKey;
-  isTet: boolean;
   label: string;
   searchTokens: readonly string[];
-  /** Ít kết quả lúc đang tìm: dòng cao hơn, số to hơn. */
-  roomy: boolean;
   onSelectItem: (item: StockItem) => void;
 }
 
@@ -36,10 +30,7 @@ function gridStyle({ warehouse, lot, incoming }: VisibleColumns): CSSProperties 
   // Điện thoại: tên, kho, khả dụng, đơn vị; đang lọc "Đang về" thì số về và ngày về thay khả dụng.
   const narrow = ['minmax(0, 1fr)'];
   if (warehouse) narrow.push('var(--w-warehouse)');
-  narrow.push(
-    incoming ? 'var(--w-incoming)' : warehouse ? 'var(--w-available)' : 'var(--w-available-solo)',
-    'var(--w-unit)'
-  );
+  narrow.push(incoming ? 'var(--w-incoming)' : 'var(--w-available)', 'var(--w-unit)');
   if (incoming) narrow.push('var(--w-date)');
 
   return { '--cols': wide.join(' '), '--cols-narrow': narrow.join(' ') } as CSSProperties;
@@ -48,95 +39,78 @@ function gridStyle({ warehouse, lot, incoming }: VisibleColumns): CSSProperties 
 export const StockTable = memo(function StockTable({
   groups,
   columns,
-  company,
-  isTet,
   label,
   searchTokens,
-  roomy,
   onSelectItem,
 }: StockTableProps) {
   const columnCount = 5 + Number(columns.warehouse) + Number(columns.lot) + Number(columns.incoming);
 
   return (
-    <div
-      className={roomy ? `${styles.frame} ${styles.roomy}` : styles.frame}
-      style={gridStyle(columns)}
-    >
-      <div role="table" aria-label={label}>
-        <div role="rowgroup" className={styles.head}>
-          <div role="row" className={styles.row}>
-            <span role="columnheader" className={styles.name}>
-              Sản phẩm
+    <div role="table" aria-label={label} className={styles.table} style={gridStyle(columns)}>
+      <div role="rowgroup" className={styles.head}>
+        <div role="row" className={styles.row}>
+          <span role="columnheader" className={styles.name}>
+            Sản phẩm
+          </span>
+          <span
+            role="columnheader"
+            className={`${styles.available} ${columns.incoming ? styles.wideOnly : ''}`}
+          >
+            Khả dụng
+          </span>
+          <span role="columnheader" className={styles.unit}>
+            Đơn vị
+          </span>
+          {columns.warehouse ? (
+            <span role="columnheader" className={styles.warehouse}>
+              Kho
             </span>
-            <span
-              role="columnheader"
-              className={`${styles.available} ${columns.incoming ? styles.wideOnly : ''}`}
-            >
-              Khả dụng
+          ) : null}
+          {columns.lot ? (
+            <span role="columnheader" className={styles.lot}>
+              Số lô
             </span>
-            <span role="columnheader" className={styles.unit}>
-              Đơn vị
-            </span>
-            {columns.warehouse ? (
-              <span role="columnheader" className={styles.warehouse}>
-                Kho
+          ) : null}
+          {columns.incoming ? (
+            <>
+              <span role="columnheader" className={styles.incomingQty}>
+                Đang về
               </span>
-            ) : null}
-            {columns.lot ? (
-              <span role="columnheader" className={styles.lot}>
-                Số lô
+              <span role="columnheader" className={styles.incomingDate}>
+                Ngày về
               </span>
-            ) : null}
-            {columns.incoming ? (
-              <>
-                <span role="columnheader" className={styles.incomingQty}>
-                  Đang về
-                </span>
-                <span role="columnheader" className={styles.incomingDate}>
-                  Ngày về
-                </span>
-              </>
-            ) : (
-              <span role="columnheader" className={styles.status}>
-                Tình trạng
-              </span>
-            )}
-            <span role="columnheader" className={styles.onHand}>
-              Tồn
+            </>
+          ) : (
+            <span role="columnheader" className={styles.status}>
+              Tình trạng
             </span>
-          </div>
+          )}
+          <span role="columnheader" className={styles.onHand}>
+            Tồn
+          </span>
         </div>
+      </div>
 
-        {groups.map((group) => (
-          <div key={group.category} role="rowgroup">
-            <div role="row" className={styles.group}>
-              <div role="rowheader" aria-colspan={columnCount}>
-                {isTet ? (
-                  <span className={styles.knot}>
-                    <LatKnot company={company} />
-                  </span>
-                ) : null}
-                <h3>{group.label}</h3>
-                <p>{group.items.length} món</p>
-              </div>
+      {groups.map((group) => (
+        <div key={group.category} role="rowgroup">
+          <div role="row" className={styles.group}>
+            <div role="rowheader" aria-colspan={columnCount}>
+              <h3>{group.label}</h3>
+              <p>{group.items.length} món</p>
             </div>
-            {group.items.map((item, index) => (
-              <ItemRow
-                key={item.key}
-                item={item}
-                sameProduct={group.items[index - 1]?.productId === item.productId}
-                columns={columns}
-                searchTokens={searchTokens}
-                onSelectItem={onSelectItem}
-              />
-            ))}
           </div>
-        ))}
-      </div>
-      <div className={`${styles.row} ${styles.tail}`} aria-hidden="true">
-        <i className={styles.name} />
-        <i className={styles.available} />
-      </div>
+          {group.items.map((item, index) => (
+            <ItemRow
+              key={item.key}
+              item={item}
+              sameProduct={group.items[index - 1]?.productId === item.productId}
+              columns={columns}
+              searchTokens={searchTokens}
+              onSelectItem={onSelectItem}
+            />
+          ))}
+        </div>
+      ))}
     </div>
   );
 });
@@ -178,9 +152,6 @@ const ItemRow = memo(function ItemRow({
     >
       <div role="cell" className={styles.name}>
         <button type="button" className={styles.open}>
-          {columns.incoming ? null : (
-            <StatusIcon status={item.status} className={`${styles.nameIcon} ${status}`} />
-          )}
           <span className={styles.prefix}>
             <Highlight text={prefix} tokens={searchTokens} offset={0} full={item.name} />
           </span>
@@ -203,7 +174,7 @@ const ItemRow = memo(function ItemRow({
           columns.incoming ? styles.wideOnly : ''
         }`}
       >
-        {formatNumber(item.available)}
+        <b>{formatNumber(item.available)}</b>
       </div>
       <div role="cell" className={styles.unit}>
         {unitLabel(item.unit)}
@@ -232,13 +203,8 @@ const ItemRow = memo(function ItemRow({
           </div>
         </>
       ) : (
-        <div role="cell" className={`${styles.status} ${status}`}>
-          {item.status === 'in' ? null : (
-            <>
-              <StatusIcon status={item.status} />
-              {STATUS_LABELS[item.status]}
-            </>
-          )}
+        <div role="cell" className={styles.status}>
+          <StatusBadge status={item.status} />
         </div>
       )}
       <div

@@ -4,7 +4,7 @@
 
 .row td {
   padding: 7px 14px;
-  border-bottom: 1px solid var(--dong-ke);
+  border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
 
@@ -29,46 +29,48 @@
 .countInput {
   width: 104px;
   height: 48px;
-  border: 1.5px solid #A9AD9E;
+  border: 1.5px solid var(--line-strong);
   border-radius: 10px;
   text-align: right;
   padding: 0 12px;
-  font: 600 19px var(--body);
+  font-size: 19px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: #ffffff;
-  color: var(--muc);
+  color: var(--text);
   scroll-margin-top: 140px;
 }
 
 .countInput:focus {
-  outline: 3px solid var(--accent);
+  outline: 3px solid color-mix(in srgb, var(--accent) 22%, transparent);
   outline-offset: 0;
-  border-color: var(--muc);
+  border-color: var(--accent);
 }
 
 .countInputInvalid {
-  border-color: var(--loi);
-  background: var(--loi-nen);
+  border-color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .okBtn {
   height: 48px;
   padding: 0 13px;
   border-radius: 10px;
-  border: 1px solid var(--vien);
+  border: 1px solid var(--line-strong);
   background: #ffffff;
-  color: var(--muc);
+  color: var(--text);
   font-weight: 600;
   font-size: 14px;
   white-space: nowrap;
 }
 
 .okBtn:hover {
-  border-color: var(--band);
+  border-color: var(--accent);
 }
 
 .finalQty {
-  font: 600 17px var(--body);
+  font-size: 17px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -79,33 +81,33 @@
 }
 
 .dfOk {
-  color: var(--con);
+  color: var(--good);
   font-weight: 500;
 }
 
 .dfNe {
-  color: var(--lech);
+  color: var(--diff);
   font-size: 17px;
 }
 
 .uns {
-  color: var(--sap);
+  color: var(--low);
   font-weight: 600;
   font-size: 14px;
 }
 
 .muted {
-  color: var(--phu);
+  color: var(--text-2);
   font-size: 14px;
 }
 
 .noteLink {
   position: relative;
-  color: var(--muc);
+  color: var(--text);
   font-weight: 500;
   font-size: 14px;
   text-decoration: underline;
-  text-decoration-color: var(--vien);
+  text-decoration-color: var(--line-strong);
   text-underline-offset: 4px;
   text-align: left;
 }
@@ -121,7 +123,7 @@
 }
 
 .noteText {
-  color: var(--phu);
+  color: var(--text-2);
   font-size: 14px;
   text-align: left;
   overflow-wrap: anywhere;
@@ -130,10 +132,10 @@
 /* Trên máy tính, ô ghi chú trống chỉ hiện nút nhẹ khi rê chuột hoặc đi qua bằng Tab. */
 .noteHover {
   opacity: 0;
-  color: var(--phu);
+  color: var(--text-2);
   font-size: 13.5px;
   text-decoration: underline;
-  text-decoration-color: var(--vien);
+  text-decoration-color: var(--line-strong);
   text-underline-offset: 4px;
 }
 
@@ -148,7 +150,7 @@
   min-width: 150px;
   height: 44px;
   padding: 0 10px;
-  border: 1.5px solid var(--band);
+  border: 1.5px solid var(--accent);
   border-radius: 9px;
   background: #ffffff;
   font-size: 16px;
@@ -157,7 +159,7 @@
 .errorHint {
   margin-top: 4px;
   font-size: 12.5px;
-  color: var(--loi);
+  color: var(--danger);
 }
 
 .onlyMobile {
@@ -178,7 +180,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px 12px;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--dong-ke);
+    border-bottom: 1px solid var(--line);
     align-items: center;
   }
 
@@ -203,7 +205,7 @@
 
   .sysLine {
     display: block;
-    color: var(--phu);
+    color: var(--text-2);
   }
 
   .mobileStatus {

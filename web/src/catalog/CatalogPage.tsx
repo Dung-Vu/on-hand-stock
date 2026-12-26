@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { CatalogResponse, StockItem } from '@shared/catalog';
-import { formatVietnamTime, type SeasonInfo } from '../theme/tet/season';
+import { formatVietnamTime } from '../theme/tet/season';
 import type { AppUrlState } from '../url-state';
 import { CategoryRail } from './CategoryRail';
 import { EmptyState } from './EmptyState';
@@ -16,9 +16,6 @@ import {
 } from './select';
 import styles from './CatalogPage.module.css';
 
-/** Tìm ra ít món như thế này thì dòng cao lên và khung ôm sát kết quả. */
-const FEW_RESULTS = 12;
-
 const NO_ITEMS: readonly StockItem[] = [];
 
 export interface CatalogPageProps {
@@ -28,7 +25,6 @@ export interface CatalogPageProps {
   catalog: CatalogResponse | null;
   refreshing: boolean;
   error: string | null;
-  season: SeasonInfo;
   onFilterChange: (patch: FilterPatch) => void;
   onRefresh: () => void;
   onReload: () => void;
@@ -58,7 +54,6 @@ export function CatalogPage({
   catalog,
   refreshing,
   error,
-  season,
   onFilterChange,
   onRefresh,
   onReload,
@@ -92,11 +87,10 @@ export function CatalogPage({
   const shownColumns = useMemo(() => ({ ...columns, lot: hasLots }), [columns, hasLots]);
 
   const hasRows = visibleItems.length > 0;
-  const isFew = visibleItems.length <= FEW_RESULTS;
   const updatedAt = catalog ? formatVietnamTime(catalog.fetchedAt) : '';
 
   return (
-    <div className={isFew && catalog ? `${styles.body} ${styles.few}` : styles.body}>
+    <div className={`wrap ${styles.body}`}>
       {catalog || !error ? (
         <CategoryRail
           categories={catalog ? selection.categories : null}
@@ -106,7 +100,7 @@ export function CatalogPage({
         />
       ) : null}
 
-      <main id="main-content" className={styles.sheet} tabIndex={-1}>
+      <main id="main-content" className={styles.card} tabIndex={-1}>
         <h2 className="sr-only">Tồn kho</h2>
 
         {catalog ? (
@@ -145,11 +139,8 @@ export function CatalogPage({
           <StockTable
             groups={rawSelection.groups}
             columns={shownColumns}
-            company={company}
-            isTet={season.isTet}
             label={`Tồn kho ${warehouse || 'tất cả kho'}`}
             searchTokens={searchTokens}
-            roomy={isFew && searchTokens.length > 0}
             onSelectItem={openItem}
           />
         ) : (
@@ -157,7 +148,6 @@ export function CatalogPage({
             warehouse={warehouse}
             q={q}
             otherWarehouseMatches={selection.otherWarehouseMatches}
-            isTet={season.isTet}
             onSearchAllWarehouses={() =>
               onFilterChange({ warehouse: '', category: '', status: '' })
             }
@@ -180,7 +170,6 @@ export function CatalogPage({
       <ItemDialog
         item={selectedItem}
         otherWarehouses={otherWarehouses}
-        isTet={season.isTet}
         onSelectOther={openItem}
         onClose={() => setSelectedKey(null)}
       />

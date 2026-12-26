@@ -1,0 +1,92 @@
+.scene {
+  --glow: 560px 300px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: var(--scene-bg);
+}
+
+.scene[data-company='bonario'] {
+  --scene-bg:
+    radial-gradient(var(--glow) at calc(100% - 130px) 0, rgb(255 128 44 / 30%), transparent 72%),
+    radial-gradient(420px 260px at 0 110%, rgb(92 4 10 / 55%), transparent 72%),
+    linear-gradient(96deg, #8a1311 0%, #a01a15 46%, #b3281a 100%);
+}
+
+.scene[data-company='ordinaire'] {
+  --scene-bg:
+    radial-gradient(var(--glow) at calc(100% - 130px) 0, rgb(126 190 140 / 34%), transparent 72%),
+    radial-gradient(420px 260px at 0 110%, rgb(2 26 20 / 60%), transparent 72%),
+    linear-gradient(96deg, #0b3a2b 0%, #114936 46%, #1a5c45 100%);
+}
+
+.front,
+.back,
+.corner {
+  position: absolute;
+  top: 0;
+  animation: appear 0.5s ease-out backwards;
+}
+
+.front img,
+.back img,
+.corner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  will-change: transform;
+}
+
+.front {
+  right: -5px;
+  width: 820px;
+}
+
+.front img {
+  transform-origin: 100% 18%;
+}
+
+.back {
+  right: -10px;
+  width: 900px;
+}
+
+.back img {
+  transform-origin: 100% 55%;
+}
+
+.corner {
+  left: 0;
+  width: 300px;
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+@media (max-width: 1240px) {
+  .front { width: 690px; }
+  .back { width: 760px; }
+  .corner { opacity: 0.7; }
+}
+
+@media (max-width: 820px) {
+  .scene { --glow: 240px 170px; }
+  /* Hàng trên của điện thoại là nút đổi công ty: hoa nhạt đi ở đó để chữ trắng vẫn rõ. */
+  .front {
+    top: 10px;
+    right: -4px;
+    width: 224px;
+    mask-image: linear-gradient(rgb(0 0 0 / 38%) 34px, #000 50px);
+  }
+  .back { right: -6px; width: 280px; }
+  .corner { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .front,
+  .back,
+  .corner { animation: none; }
+}

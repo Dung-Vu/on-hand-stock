@@ -74,9 +74,6 @@ importers:
       '@fontsource-variable/hanken-grotesk':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource-variable/piazzolla':
-        specifier: ^5.3.1
-        version: 5.3.1
       exceljs:
         specifier: ^4.4.0
         version: 4.4.0
@@ -278,9 +275,6 @@ packages:
 
   '@fontsource-variable/hanken-grotesk@5.3.1':
     resolution: {integrity: sha512-ySeVPck2WO9F12RQchVM102SIfKWVR7mnP0cMBMO9XN2hKduqluDJkZ3mCVKRcWP9YaZj4ZZ9gKNitzGc9izFA==}
-
-  '@fontsource-variable/piazzolla@5.3.1':
-    resolution: {integrity: sha512-vsbemx62AoOM7fAgyAXlbcYO1BBl9GUDl5m13ZUr/ttjEutX7GhIlN8mm74YM8fk2W2wf4HkKt8r/RrTWoEprQ==}
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -2256,8 +2250,6 @@ snapshots:
       lodash.uniq: 4.5.0
 
   '@fontsource-variable/hanken-grotesk@5.3.1': {}
-
-  '@fontsource-variable/piazzolla@5.3.1': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 

@@ -1,6 +1,5 @@
 import type { StockStatus } from '@shared/catalog';
 import type { AppUrlState } from '../url-state';
-import { StatusIcon } from './StatusIcon';
 import type { CatalogSelection } from './select';
 import styles from './FilterBar.module.css';
 
@@ -37,7 +36,6 @@ export function FilterBar({
   return (
     <div className={styles.bar} data-print="hide">
       <select
-        className={styles.categorySelect}
         aria-label="Nhóm hàng"
         value={category}
         onChange={(event) => onChange({ category: event.target.value })}
@@ -51,7 +49,6 @@ export function FilterBar({
       </select>
 
       <select
-        className={styles.statusSelect}
         aria-label="Tình trạng"
         value={discontinued ? DISCONTINUED : status}
         onChange={(event) => {
@@ -89,7 +86,7 @@ export function FilterBar({
             aria-pressed={status === option.status}
             onClick={() => onChange({ status: status === option.status ? '' : option.status })}
           >
-            <StatusIcon status={option.status} className={styles[option.status]} />
+            <i className={styles[option.status]} aria-hidden="true" />
             {option.label}
             <span>{option.count}</span>
           </button>

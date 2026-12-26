@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { StockItem } from '@shared/catalog';
-import { LatKnot } from '../theme/tet/LatKnot';
 import { formatDateVN } from '../theme/tet/season';
 import {
   attachBackdropDismissFallback,
@@ -10,23 +9,17 @@ import {
 import { formatCategoryLabel } from './category-labels';
 import { splitItemName, unitLabel } from './item-text';
 import { formatNumber, heldQty } from './select';
+import { StatusBadge } from './StatusBadge';
 import styles from './ItemDialog.module.css';
 
 export interface ItemDialogProps {
   item: StockItem | null;
   otherWarehouses: readonly StockItem[];
-  isTet: boolean;
   onSelectOther: (item: StockItem) => void;
   onClose: () => void;
 }
 
-export function ItemDialog({
-  item,
-  otherWarehouses,
-  isTet,
-  onSelectOther,
-  onClose,
-}: ItemDialogProps) {
+export function ItemDialog({ item, otherWarehouses, onSelectOther, onClose }: ItemDialogProps) {
   const itemKey = item?.key;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -83,30 +76,29 @@ export function ItemDialog({
     >
       {item ? (
         <>
-          <ItemSummary item={item} titleId={titleId} isTet={isTet} />
-
-          <div className={styles.tray}>
+          <div className={styles.columns}>
+            <ItemSummary item={item} titleId={titleId} />
             <ItemDetails
               key={item.key}
               item={item}
               otherWarehouses={otherWarehouses}
               onSelectOther={onSelectOther}
             />
-            <div className={styles.actions}>
-              <span role="status" className={copyFeedback?.ok === false ? styles.copyError : undefined}>
-                {copyFeedback?.text ?? ''}
-              </span>
-              <button type="button" className={styles.btn} onClick={handleCopy}>
-                Sao chép
-              </button>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.primary}`}
-                onClick={() => dialogRef.current?.close()}
-              >
-                Đóng
-              </button>
-            </div>
+          </div>
+          <div className={styles.actions}>
+            <span role="status" className={copyFeedback?.ok === false ? styles.copyError : undefined}>
+              {copyFeedback?.text ?? ''}
+            </span>
+            <button type="button" className={styles.btn} onClick={handleCopy}>
+              Sao chép
+            </button>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.primary}`}
+              onClick={() => dialogRef.current?.close()}
+            >
+              Đóng
+            </button>
           </div>
         </>
       ) : null}
@@ -114,42 +106,30 @@ export function ItemDialog({
   );
 }
 
-interface ItemSummaryProps {
-  item: StockItem;
-  titleId: string;
-  isTet: boolean;
-}
-
-function ItemSummary({ item, titleId, isTet }: ItemSummaryProps) {
+function ItemSummary({ item, titleId }: { item: StockItem; titleId: string }) {
   const { prefix, model, spec } = splitItemName(item.name);
-  const available = formatNumber(item.available);
 
   return (
     <header className={styles.summary}>
-      <p className={styles.category}>
-        {isTet ? (
-          <span className={styles.lat}>
-            <LatKnot company={item.company} />
-          </span>
-        ) : null}
-        {formatCategoryLabel(item.category)}
-      </p>
+      <p className={styles.category}>{formatCategoryLabel(item.category)}</p>
       <h2 id={titleId} className={styles.title}>
-        <span className={styles.prefix}>{prefix}</span>
+        <span>{prefix}</span>
         <b>{model}</b>
-        <span className={styles.spec}>{spec}</span>
+        {spec}
       </h2>
-      <dl className={styles.stock}>
-        <div>
-          <dt>Kho</dt>
-          <dd className={styles.warehouse}>{item.warehouse}</dd>
-        </div>
-        <div className={styles.available}>
-          <dt>Khả dụng</dt>
-          <dd style={{ '--digits': available.length } as CSSProperties}>
-            <b>{available}</b> <span>{unitLabel(item.unit)}</span>
-          </dd>
-        </div>
+      {item.status !== 'in' || item.discontinued ? (
+        <p className={styles.badges}>
+          <StatusBadge status={item.status} />
+          {item.discontinued ? <span>Ngưng sản xuất</span> : null}
+        </p>
+      ) : null}
+      <dl className={styles.available}>
+        <dt>Khả dụng</dt>
+        <dd>
+          <b>{formatNumber(item.available)}</b> {unitLabel(item.unit)}
+        </dd>
+        <dt>Kho</dt>
+        <dd className={styles.warehouse}>{item.warehouse}</dd>
       </dl>
     </header>
   );
@@ -178,26 +158,23 @@ function ItemDetails({ item, otherWarehouses, onSelectOther }: ItemDetailsProps)
             <dd>{formatNumber(held)}</dd>
           </div>
         ) : null}
+        {incoming ? (
+          <>
+            <div>
+              <dt>Đang về</dt>
+              <dd>{formatNumber(incoming.qty)}</dd>
+            </div>
+            <div>
+              <dt>Ngày về</dt>
+              <dd>{incoming.date ? formatDateVN(incoming.date) : 'Chưa rõ'}</dd>
+            </div>
+          </>
+        ) : null}
       </dl>
-
-      {incoming ? (
-        <dl className={styles.stats}>
-          <div>
-            <dt>Đang về</dt>
-            <dd>{formatNumber(incoming.qty)}</dd>
-          </div>
-          <div>
-            <dt>Ngày về</dt>
-            <dd>{incoming.date ? formatDateVN(incoming.date) : 'Chưa rõ'}</dd>
-          </div>
-        </dl>
-      ) : null}
-
-      {item.discontinued ? <p className={styles.discontinued}>Ngưng sản xuất</p> : null}
 
       {otherWarehouses.length > 0 ? (
         <section>
-          <h3 className={styles.sectionTitle}>Ở kho khác</h3>
+          <h3>Ở kho khác</h3>
           <table className={styles.others}>
             <thead>
               <tr>
@@ -225,7 +202,7 @@ function ItemDetails({ item, otherWarehouses, onSelectOther }: ItemDetailsProps)
 
       {item.lots.length > 0 ? (
         <section>
-          <h3 className={styles.sectionTitle}>{item.lots.length} số lô</h3>
+          <h3>{item.lots.length} số lô</h3>
           <ul className={styles.lots}>
             {item.lots.map((lot) => (
               <li key={lot}>{lot}</li>

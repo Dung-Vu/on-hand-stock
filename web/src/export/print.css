@@ -65,7 +65,7 @@
   }
 
   .wrap {
-    max-width: none !important;
+    width: auto !important;
     padding: 0 !important;
   }
 

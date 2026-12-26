@@ -2,40 +2,40 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 48px 20px 60px;
+  gap: 18px;
+  padding: 72px 24px 88px;
+  border-top: 1px solid var(--line);
   text-align: center;
 }
 
-.sentence {
-  max-width: 26em;
-  margin: 22px 0 20px;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.4;
+.empty p {
+  max-width: 460px;
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
   overflow-wrap: anywhere;
-  text-wrap: balance;
 }
 
-.button {
-  min-height: 44px;
-  padding: 0 22px;
-  border-radius: 3px;
-  background: var(--go);
-  color: var(--nga);
-  font-weight: 650;
+.empty button {
+  height: 42px;
+  padding: 0 20px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  transition: background-color 0.15s;
 }
 
-.button:hover {
-  background: var(--son);
+.empty button:hover {
+  background: var(--accent-strong);
 }
 
-@media (max-width: 759px) {
+@media (max-width: 820px) {
   .empty {
-    padding: 28px 20px 40px;
+    padding-block: 48px 56px;
   }
 
-  .sentence {
-    margin: 16px 0 18px;
-    font-size: 17px;
+  .empty button {
+    height: 44px;
   }
 }

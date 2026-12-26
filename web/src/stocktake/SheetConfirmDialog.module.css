@@ -3,8 +3,8 @@
   padding: 0;
   border: 0;
   border-radius: 16px;
-  background: var(--mat);
-  color: var(--muc);
+  background: var(--surface);
+  color: var(--text);
   margin: auto;
   overflow: hidden;
 }
@@ -18,7 +18,7 @@
 }
 
 .dialog::backdrop {
-  background: rgba(29, 25, 22, 0.65);
+  background: rgb(16 24 40 / 45%);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -29,12 +29,14 @@
 
 .title {
   margin: 0;
-  font: 700 19px/1.35 var(--body);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .copy {
   margin: 10px 0 0;
-  color: var(--phu);
+  color: var(--text-2);
   font-size: 14.5px;
   line-height: 1.5;
 }
@@ -55,7 +57,7 @@
   width: 100%;
   height: 46px;
   padding: 0 12px;
-  border: 1px solid var(--vien);
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
   font-size: 16px;
 }
@@ -71,19 +73,19 @@
   padding: 0 18px;
   border-radius: 10px;
   font-weight: 600;
-  border: 1px solid var(--vien);
+  border: 1px solid var(--line-strong);
   background: #ffffff;
 }
 
 .primary {
-  background: var(--band);
-  border-color: var(--band);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #ffffff;
 }
 
 .danger {
-  background: var(--loi);
-  border-color: var(--loi);
+  background: var(--danger);
+  border-color: var(--danger);
   color: #ffffff;
 }
 

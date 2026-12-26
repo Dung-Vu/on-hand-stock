@@ -8,9 +8,10 @@
 }
 
 .card {
-  background: var(--mat);
-  border: 1px solid var(--vien);
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   padding: 24px 26px;
 }
 
@@ -20,12 +21,14 @@
 
 .heading {
   margin: 0;
-  font: 700 20px/1.3 var(--body);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .lead {
   margin: 8px 0 0;
-  color: var(--phu);
+  color: var(--text-2);
   font-size: 14.5px;
 }
 
@@ -45,7 +48,7 @@
 .label {
   font-size: 14px;
   font-weight: 600;
-  color: var(--muc);
+  color: var(--text);
 }
 
 .row {
@@ -59,20 +62,20 @@
   min-width: 0;
   height: 46px;
   padding: 0 14px;
-  border: 1px solid var(--vien);
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: #ffffff;
-  color: var(--muc);
+  background-color: #ffffff;
+  color: var(--text);
   font-size: 16px;
 }
 
 .input::placeholder {
-  color: #6C7068;
+  color: #68717c;
 }
 
 .input:disabled,
 .select:disabled {
-  background: var(--nep);
+  background-color: var(--bg);
   opacity: 0.75;
 }
 
@@ -86,7 +89,7 @@
   min-height: 46px;
   padding: 0 20px;
   border-radius: 10px;
-  background: var(--band);
+  background: var(--accent);
   color: #ffffff;
   font-weight: 600;
   white-space: nowrap;
@@ -102,9 +105,9 @@
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: var(--loi-nen);
-  border: 1px solid var(--loi-vien);
-  color: var(--loi);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
   font-size: 14px;
   line-height: 1.45;
 }
@@ -112,18 +115,20 @@
 .divider {
   margin-top: 20px;
   padding-top: 18px;
-  border-top: 1px solid var(--dong-ke);
+  border-top: 1px solid var(--line);
 }
 
 .resultTitle {
   margin: 0;
-  font: 700 18px/1.35 var(--body);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .metaText {
   margin: 6px 0 0;
-  color: var(--phu);
+  color: var(--text-2);
   font-size: 14px;
 }
 
@@ -134,12 +139,14 @@
   aspect-ratio: 1 / 1;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid var(--vien);
+  border: 1px solid var(--line-strong);
 }
 
 .subHeading {
   margin: 18px 0 8px;
-  font: 700 14px/1.3 var(--body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .lots {
@@ -151,7 +158,7 @@
 .lotTag {
   font-size: 13px;
   padding: 4px 9px;
-  border: 1px dashed #b9bcae;
+  border: 1px solid var(--line-strong);
   border-radius: 5px;
   font-variant-numeric: tabular-nums;
 }
@@ -160,18 +167,18 @@
   margin-top: 16px;
   padding: 14px 16px;
   border-radius: 10px;
-  border: 1px solid var(--vien);
-  background: var(--nep);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
 }
 
 .statusOk {
-  border-color: color-mix(in srgb, var(--con) 45%, #ffffff);
-  background: #F2F8F4;
+  border-color: color-mix(in srgb, var(--good) 45%, #ffffff);
+  background: var(--good-bg);
 }
 
 .statusBad {
-  border-color: var(--loi-vien);
-  background: var(--loi-nen);
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
 }
 
 .statusHead {
@@ -183,16 +190,16 @@
 }
 
 .statusOk .statusLabel {
-  color: var(--con);
+  color: var(--good);
 }
 
 .statusBad .statusLabel {
-  color: var(--loi);
+  color: var(--danger);
 }
 
 .statusTime {
   font-size: 13px;
-  color: var(--phu);
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -207,7 +214,7 @@
   flex-wrap: wrap;
   gap: 8px 20px;
   font-size: 14px;
-  color: var(--phu);
+  color: var(--text-2);
 }
 
 .dl {
@@ -219,7 +226,7 @@
 }
 
 .dl dt {
-  color: var(--phu);
+  color: var(--text-2);
 }
 
 .dl dd {
@@ -235,16 +242,16 @@
   margin-top: 16px;
   padding: 0 16px;
   border-radius: 10px;
-  border: 1px solid var(--vien);
+  border: 1px solid var(--line-strong);
   background: #ffffff;
-  color: var(--muc);
+  color: var(--text);
   font-weight: 600;
   font-size: 14px;
   text-decoration: none;
 }
 
 .externalLink:hover {
-  border-color: var(--band);
+  border-color: var(--accent);
 }
 
 @media (max-width: 820px) {
