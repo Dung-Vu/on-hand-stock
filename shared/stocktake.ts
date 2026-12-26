@@ -61,9 +61,13 @@ export interface Sheet extends SheetSummary {
 }
 
 // GET    /api/stocktake/sheets                       -> SheetSummary[] (mới nhất trước)
-// POST   /api/stocktake/sheets {month, warehouse}    -> Sheet; đã có thì trả phiếu cũ
+// POST   /api/stocktake/sheets {month, warehouse}    -> Sheet; đã có thì trả phiếu cũ. Kho không có món nào: 400 WAREHOUSE_EMPTY
 // GET    /api/stocktake/sheets/:id                   -> Sheet
-// PUT    /api/stocktake/sheets/:id/lines/:productId {countedQty, note} -> SheetLine; phiếu đã chốt: 409 SHEET_LOCKED
+// POST   /api/stocktake/sheets/:id/refresh           -> Sheet; thêm món mới về kho, cập nhật tồn hệ thống của món CHƯA đếm.
+//                                                       Món đã đếm giữ nguyên. Odoo lỗi: trả phiếu như cũ. Đã chốt: trả phiếu, không đổi gì.
+// PUT    /api/stocktake/sheets/:id/lines/:productId {countedQty?, note?} -> SheetLine; phiếu đã chốt: 409 SHEET_LOCKED
+//        Có countedQty = vừa đếm (kể cả trùng số cũ): lấy lại tồn hệ thống lúc này. null = xoá số đếm.
+//        Chỉ sửa ghi chú thì KHÔNG gửi countedQty, để không tính lại chênh lệch của lần đếm trước.
 // POST   /api/stocktake/sheets/:id/lock              -> SheetSummary
 // POST   /api/stocktake/sheets/:id/unlock            -> SheetSummary, chỉ admin
 // DELETE /api/stocktake/sheets/:id                   -> 204, chỉ admin
