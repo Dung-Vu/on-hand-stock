@@ -191,6 +191,7 @@ export function App() {
             catalog={catalogState.data}
             refreshing={catalogState.refreshing}
             error={catalogState.error}
+            isTet={season.isTet}
             onFilterChange={(patch) => commit((prev) => ({ ...prev, ...patch }))}
             onRefresh={catalogState.refresh}
             onReload={catalogState.reload}

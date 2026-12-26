@@ -5,6 +5,23 @@
   gap: 1px;
 }
 
+/* Khi góc dưới có cảnh Tết mà danh sách dài: danh sách cuộn riêng phía trên cảnh. */
+.rail[data-scroll] {
+  padding-bottom: 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  mask-image: linear-gradient(to top, transparent, #000 24px);
+}
+
+.rail[data-scroll] > * {
+  flex: none;
+}
+
+.rail[data-scroll] button:focus-visible {
+  outline-offset: -2px;
+}
+
 .rail h2 {
   margin: 0;
   padding: 8px 12px;

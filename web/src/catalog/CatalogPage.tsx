@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import type { CatalogResponse, StockItem } from '@shared/catalog';
 import { formatVietnamTime } from '../theme/tet/season';
 import type { AppUrlState } from '../url-state';
@@ -16,6 +16,11 @@ import {
 } from './select';
 import styles from './CatalogPage.module.css';
 
+// Cảnh trang trí nặng nhất trang: gói riêng, chỉ tải khi số liệu đã hiện.
+const FamilyScene = lazy(() =>
+  import('../theme/tet/family/FamilyScene').then((mod) => ({ default: mod.FamilyScene }))
+);
+
 const NO_ITEMS: readonly StockItem[] = [];
 
 export interface CatalogPageProps {
@@ -25,6 +30,7 @@ export interface CatalogPageProps {
   catalog: CatalogResponse | null;
   refreshing: boolean;
   error: string | null;
+  isTet: boolean;
   onFilterChange: (patch: FilterPatch) => void;
   onRefresh: () => void;
   onReload: () => void;
@@ -54,6 +60,7 @@ export function CatalogPage({
   catalog,
   refreshing,
   error,
+  isTet,
   onFilterChange,
   onRefresh,
   onReload,
@@ -166,6 +173,12 @@ export function CatalogPage({
           />
         ) : null}
       </main>
+
+      {isTet && catalog ? (
+        <Suspense>
+          <FamilyScene />
+        </Suspense>
+      ) : null}
 
       <ItemDialog
         item={selectedItem}
