@@ -8,6 +8,7 @@ export {
   getSheetLine,
   getSheetLines,
   insertSnapshotLines,
+  refreshUncountedLines,
   saveLineCount,
   updateLineNoteOnly,
 } from './lines-repo.ts';

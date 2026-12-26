@@ -147,3 +147,26 @@ export async function saveLineCount(
   );
   return (res.rowCount ?? 0) > 0;
 }
+
+export async function refreshUncountedLines(
+  q: DbQueryable,
+  sessionId: number,
+  qtyByProduct: ReadonlyMap<number, number>,
+  fetchedAt: string
+): Promise<void> {
+  const uncounted = await q.query<{ product_id: number | string }>(
+    `SELECT product_id FROM stocktake_lines WHERE session_id = $1 AND counted_qty IS NULL`,
+    [sessionId]
+  );
+  for (const row of uncounted.rows) {
+    const productId = Number(row.product_id);
+    const nextQty = qtyByProduct.get(productId) ?? 0;
+    // Giữ điều kiện counted_qty IS NULL ngay trong câu UPDATE để không ghi đè món vừa được đếm song song
+    await q.query(
+      `UPDATE stocktake_lines
+       SET system_qty = $3, system_qty_updated_at = $4::timestamptz, updated_at = NOW()
+       WHERE session_id = $1 AND product_id = $2 AND counted_qty IS NULL`,
+      [sessionId, productId, nextQty, fetchedAt]
+    );
+  }
+}

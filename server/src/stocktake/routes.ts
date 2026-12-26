@@ -113,6 +113,21 @@ export function createStocktakeRouter(deps: {
     }
   });
 
+  router.post('/sheets/:id/refresh', async (req, res, next) => {
+    const sheetId = parsePositiveInt(req.params.id);
+    if (!sheetId) {
+      sendApiError(res, 400, 'INVALID_INPUT', 'Mã phiếu kiểm kho không hợp lệ.');
+      return;
+    }
+
+    try {
+      await deps.ensureMigrated();
+      res.json(await deps.stocktakeService.refreshSheet(sheetId));
+    } catch (error) {
+      if (!handleStocktakeError(res, error)) next(error);
+    }
+  });
+
   router.put('/sheets/:id/lines/:productId', async (req, res, next) => {
     const sheetId = parsePositiveInt(req.params.id);
     const productId = parsePositiveInt(req.params.productId);

@@ -14,6 +14,7 @@ export interface StocktakeService {
     input: { month: string; warehouse: string },
     actorId: number
   ): Promise<{ sheet: Sheet; created: boolean }>;
+  refreshSheet(sheetId: number): Promise<Sheet>;
   updateLine(
     sheetId: number,
     productId: number,

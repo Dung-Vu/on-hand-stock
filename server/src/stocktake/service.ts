@@ -2,12 +2,11 @@ import type { Sheet, SheetLine, SheetSummary } from '../../../shared/stocktake.t
 import type { CatalogService } from '../catalog/service.ts';
 import { writeAuditLog, type AuditMeta } from '../db/audit.ts';
 import type { DbPool } from '../db/pool.ts';
+import { fetchWarehouseForRefresh, resolveCountSystemQty } from './catalog-sync.ts';
 import { StocktakeError, type StocktakeService, type UpdateLineInput } from './mappers.ts';
 import * as repo from './repo.ts';
 
 export { StocktakeError, type StocktakeService, type UpdateLineInput } from './mappers.ts';
-
-const COUNT_CATALOG_MAX_AGE_MS = 60_000;
 
 export function createStocktakeService(deps: {
   db: DbPool;
@@ -16,30 +15,13 @@ export function createStocktakeService(deps: {
 }): StocktakeService {
   const warn = deps.warn ?? ((msg: string) => console.warn(msg));
 
-  async function resolveLiveSystemQty(
-    warehouse: string,
-    productId: number,
-    dbSystemQtyAt: string | null
-  ): Promise<{ qty: number; fetchedAt: string } | undefined> {
-    try {
-      const catalog = await deps.catalogService.getCatalog({ maxAgeMs: COUNT_CATALOG_MAX_AGE_MS });
-      if (catalog.stale) {
-        // Dùng số cũ của catalog nếu nó mới hơn mốc system_qty đang lưu trong DB
-        const catalogMs = Date.parse(catalog.fetchedAt);
-        const dbMs = dbSystemQtyAt ? Date.parse(dbSystemQtyAt) : Number.NaN;
-        if (!Number.isFinite(catalogMs) || (Number.isFinite(dbMs) && catalogMs <= dbMs)) {
-          return undefined;
-        }
-      }
-      const item = catalog.items.find(
-        candidate => candidate.warehouse === warehouse && candidate.productId === productId
-      );
-      return { qty: item ? item.onHand : 0, fetchedAt: catalog.fetchedAt };
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      warn(`[Stocktake] Lỗi lấy tồn mới cho #${productId}, giữ system_qty cũ: ${detail}`);
-      return undefined;
+  async function loadFullSheet(sheetId: number): Promise<Sheet> {
+    const summary = await repo.getSheetSummary(deps.db, sheetId);
+    if (!summary) {
+      throw new StocktakeError('Không tìm thấy phiếu kiểm kho.', 'SHEET_NOT_FOUND', 404);
     }
+    const lines = await repo.getSheetLines(deps.db, sheetId);
+    return { ...summary, lines };
   }
 
   return {
@@ -47,14 +29,7 @@ export function createStocktakeService(deps: {
       return repo.listSheetSummaries(deps.db);
     },
 
-    async getSheet(sheetId: number): Promise<Sheet> {
-      const summary = await repo.getSheetSummary(deps.db, sheetId);
-      if (!summary) {
-        throw new StocktakeError('Không tìm thấy phiếu kiểm kho.', 'SHEET_NOT_FOUND', 404);
-      }
-      const lines = await repo.getSheetLines(deps.db, sheetId);
-      return { ...summary, lines };
-    },
+    getSheet: loadFullSheet,
 
     async createSheet(
       input: { month: string; warehouse: string },
@@ -118,6 +93,33 @@ export function createStocktakeService(deps: {
       });
     },
 
+    async refreshSheet(sheetId: number): Promise<Sheet> {
+      const meta = await repo.getSessionMeta(deps.db, sheetId);
+      if (!meta) throw new StocktakeError('Không tìm thấy phiếu kiểm kho.', 'SHEET_NOT_FOUND', 404);
+      if (repo.isLockedDbStatus(meta.status)) {
+        return loadFullSheet(sheetId);
+      }
+
+      const fresh = await fetchWarehouseForRefresh(deps.catalogService, meta.warehouse, warn);
+      if (!fresh) {
+        return loadFullSheet(sheetId);
+      }
+
+      return deps.db.transaction(async tx => {
+        const lockedMeta = await repo.lockSessionRow(tx, sheetId, 'share');
+        if (!lockedMeta) {
+          throw new StocktakeError('Không tìm thấy phiếu kiểm kho.', 'SHEET_NOT_FOUND', 404);
+        }
+        if (!repo.isLockedDbStatus(lockedMeta.status)) {
+          await repo.insertSnapshotLines(tx, sheetId, fresh.positiveItems, fresh.fetchedAt);
+          await repo.refreshUncountedLines(tx, sheetId, fresh.qtyByProduct, fresh.fetchedAt);
+        }
+        const summary = await repo.getSheetSummary(tx, sheetId);
+        const lines = await repo.getSheetLines(tx, sheetId);
+        return { ...summary!, lines };
+      });
+    },
+
     async updateLine(
       sheetId: number,
       productId: number,
@@ -144,7 +146,7 @@ export function createStocktakeService(deps: {
         !isNoteOnly && !isClear ? await repo.getLineSystemQtyAt(deps.db, sheetId, productId) : null;
       const liveSystem =
         !isNoteOnly && !isClear
-          ? await resolveLiveSystemQty(meta.warehouse, productId, dbSystemQtyAt)
+          ? await resolveCountSystemQty(deps.catalogService, meta.warehouse, productId, dbSystemQtyAt, warn)
           : undefined;
 
       return deps.db.transaction(async tx => {

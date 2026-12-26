@@ -12,7 +12,7 @@ App nội bộ tra cứu tồn kho Bonario & Ordinaire đọc từ Odoo, kiểm 
 
 - `GET /api/catalog` — tồn kho 2 công ty (`CatalogResponse`); `?refresh=1` bỏ qua đệm (tối đa 1 lần gọi Odoo mỗi 15 giây toàn hệ thống).
 - `POST /api/auth/login`, `GET /api/auth/me`, `GET|POST /api/auth/users`, `PATCH /api/auth/users/:id` — đăng nhập JWT Bearer và quản lý tài khoản (admin).
-- `GET|POST /api/stocktake/sheets`, `GET|DELETE /api/stocktake/sheets/:id`, `PUT /api/stocktake/sheets/:id/lines/:productId`, `POST /api/stocktake/sheets/:id/{lock,unlock}` — kiểm kho theo phiếu.
+- `GET|POST /api/stocktake/sheets`, `GET|DELETE /api/stocktake/sheets/:id`, `POST /api/stocktake/sheets/:id/refresh`, `PUT /api/stocktake/sheets/:id/lines/:productId`, `POST /api/stocktake/sheets/:id/{lock,unlock}` — kiểm kho theo phiếu.
 - `GET /api/arte/batches`, `POST /api/arte/check`, `GET /api/gimmersta/stock` — tra tồn nhà cung cấp.
 - `GET /api/health` — trả `{"status":"ok"}`.
 
