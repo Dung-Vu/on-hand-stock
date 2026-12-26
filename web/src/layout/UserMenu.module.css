@@ -1,7 +1,12 @@
 .wrap {
   position: relative;
-  margin-left: auto;
+  flex: none;
   z-index: 20;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .trigger {
@@ -81,11 +86,14 @@
 
 @media (max-width: 820px) {
   .wrap {
-    margin-left: 0;
+    margin-left: auto;
   }
 
   .trigger {
-    font-size: 13px;
-    padding: 6px 10px;
+    font-size: 12.5px;
+    padding: 4px 8px;
+    min-height: 32px;
+    gap: 4px;
+    max-width: 112px;
   }
 }

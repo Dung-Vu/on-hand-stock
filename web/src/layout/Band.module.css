@@ -37,6 +37,12 @@
   white-space: nowrap;
 }
 
+.navRow {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
 .nav {
   display: flex;
   gap: 20px;
@@ -81,30 +87,38 @@
 
 @media (max-width: 820px) {
   .bandCompact :global(.tet-branch) {
-    height: 62px;
-    top: 46px;
-    right: -30px;
+    height: 56px;
+    top: 2px;
+    right: -34px;
   }
 
   .top {
-    gap: 10px 12px;
-    padding-top: 14px;
+    gap: 8px 10px;
+    padding-top: 12px;
     flex-wrap: wrap;
   }
 
   .topCompact {
-    padding-bottom: 12px;
+    padding-bottom: 10px;
   }
 
   .brand {
-    font-size: 22px;
+    font-size: 21px;
+  }
+
+  .navRow {
+    order: 3;
+    width: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
   }
 
   .nav {
-    order: 4;
-    width: 100%;
-    gap: 16px;
-    font-size: 14px;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 4px 9px;
+    font-size: 12.5px;
   }
 
   .mid {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { SheetSummary } from '@shared/stocktake';
-import { getVietnamDateParts } from '../theme/tet/season';
 import { createOrOpenSheet, fetchSheets } from './api';
+import { getRecentMonths } from './sheet-select';
 import { SheetListTable } from './SheetListTable';
 import styles from './SheetListPage.module.css';
 
@@ -10,19 +10,15 @@ export interface SheetListPageProps {
   onOpenSheet: (sheetId: number) => void;
 }
 
-function currentVietnamMonth(): string {
-  const { year, month } = getVietnamDateParts(new Date());
-  return `${year}-${String(month).padStart(2, '0')}`;
-}
-
 export function SheetListPage({ warehouses, onOpenSheet }: SheetListPageProps) {
   const monthId = useId();
   const whId = useId();
+  const monthOptions = useMemo(() => getRecentMonths(), []);
   const [sheets, setSheets] = useState<SheetSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
-  const [month, setMonth] = useState(currentVietnamMonth);
+  const [month, setMonth] = useState(() => monthOptions[0]?.value ?? '');
   const [warehouse, setWarehouse] = useState('');
 
   const warehouseOptions = useMemo(() => {
@@ -92,14 +88,19 @@ export function SheetListPage({ warehouses, onOpenSheet }: SheetListPageProps) {
             <label className={styles.label} htmlFor={monthId}>
               Tháng
             </label>
-            <input
+            <select
               id={monthId}
-              type="month"
               className={styles.control}
               value={month}
               disabled={creating}
               onChange={(event) => setMonth(event.target.value)}
-            />
+            >
+              {monthOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div className={styles.field}>
             <label className={styles.label} htmlFor={whId}>

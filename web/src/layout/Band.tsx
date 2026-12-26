@@ -79,53 +79,55 @@ export function Band({
         <div className={showStockBar ? styles.top : `${styles.top} ${styles.topCompact}`}>
           <h1 className={styles.brand}>Kho Bonario</h1>
           <CompanySwitch company={company} isTet={season.isTet} onChange={onCompanyChange} />
-          <nav className={styles.nav} aria-label="Mục chính">
-            <a
-              href={navHref('stock')}
-              className={styles.navLink}
-              aria-current={screen === 'stock' ? 'page' : undefined}
-              onClick={(event) => handleNavClick(event, 'stock')}
-            >
-              Tồn kho
-            </a>
-            <a
-              href={navHref('stocktake')}
-              className={styles.navLink}
-              aria-current={screen === 'stocktake' ? 'page' : undefined}
-              onClick={(event) => handleNavClick(event, 'stocktake')}
-            >
-              Kiểm kho
-            </a>
-            {company === 'bonario' ? (
-              <>
-                <a
-                  href={navHref('arte')}
-                  className={styles.navLink}
-                  aria-current={screen === 'arte' ? 'page' : undefined}
-                  onClick={(event) => handleNavClick(event, 'arte')}
-                >
-                  Tra ARTE
-                </a>
-                <a
-                  href={navHref('sandberg')}
-                  className={styles.navLink}
-                  aria-current={screen === 'sandberg' ? 'page' : undefined}
-                  onClick={(event) => handleNavClick(event, 'sandberg')}
-                >
-                  Tra Sandberg
-                </a>
-              </>
-            ) : null}
-          </nav>
+          <div className={styles.navRow}>
+            <nav className={styles.nav} aria-label="Mục chính">
+              <a
+                href={navHref('stock')}
+                className={styles.navLink}
+                aria-current={screen === 'stock' ? 'page' : undefined}
+                onClick={(event) => handleNavClick(event, 'stock')}
+              >
+                Tồn kho
+              </a>
+              <a
+                href={navHref('stocktake')}
+                className={styles.navLink}
+                aria-current={screen === 'stocktake' ? 'page' : undefined}
+                onClick={(event) => handleNavClick(event, 'stocktake')}
+              >
+                Kiểm kho
+              </a>
+              {company === 'bonario' ? (
+                <>
+                  <a
+                    href={navHref('arte')}
+                    className={styles.navLink}
+                    aria-current={screen === 'arte' ? 'page' : undefined}
+                    onClick={(event) => handleNavClick(event, 'arte')}
+                  >
+                    Tra ARTE
+                  </a>
+                  <a
+                    href={navHref('sandberg')}
+                    className={styles.navLink}
+                    aria-current={screen === 'sandberg' ? 'page' : undefined}
+                    onClick={(event) => handleNavClick(event, 'sandberg')}
+                  >
+                    Tra Sandberg
+                  </a>
+                </>
+              ) : null}
+            </nav>
 
-          {user ? (
-            <UserMenu
-              user={user}
-              activeAccounts={screen === 'accounts'}
-              onOpenAccounts={() => onScreenChange('accounts')}
-              onLogout={onLogout}
-            />
-          ) : null}
+            {user ? (
+              <UserMenu
+                user={user}
+                activeAccounts={screen === 'accounts'}
+                onOpenAccounts={() => onScreenChange('accounts')}
+                onLogout={onLogout}
+              />
+            ) : null}
+          </div>
         </div>
 
         {showStockBar ? (

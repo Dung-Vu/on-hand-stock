@@ -1,5 +1,5 @@
 .row {
-  scroll-margin-top: 230px;
+  scroll-margin-top: 140px;
 }
 
 .row td {
@@ -37,7 +37,7 @@
   font-variant-numeric: tabular-nums;
   background: #ffffff;
   color: var(--muc);
-  scroll-margin-top: 230px;
+  scroll-margin-top: 140px;
 }
 
 .countInput:focus {

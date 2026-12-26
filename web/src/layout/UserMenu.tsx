@@ -40,7 +40,7 @@ export function UserMenu({ user, activeAccounts, onOpenAccounts, onLogout }: Use
         aria-haspopup="menu"
         onClick={() => setOpen((prev) => !prev)}
       >
-        <span>{user.username}</span>
+        <span className={styles.name}>{user.username}</span>
         <span className={styles.caret} aria-hidden="true">
           ▾
         </span>

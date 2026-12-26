@@ -104,6 +104,7 @@ export function SheetPage({ sheetId, user, isTet, onBack }: SheetPageProps) {
         busyAction={sync.busyAction}
         exporting={exporting}
         noticeError={sync.noticeError}
+        droppedNotices={sync.droppedNotices}
         onBack={onBack}
         onSearchChange={setQ}
         onFilterChange={(next) => {
@@ -112,6 +113,7 @@ export function SheetPage({ sheetId, user, isTet, onBack }: SheetPageProps) {
         }}
         onCompanyFilterChange={setCompanyFilter}
         onRetryPending={() => void sync.flushPending()}
+        onDismissDropped={sync.dismissDroppedNotices}
         onRequestLock={() => setDialogMode('lock')}
         onUnlock={() => void sync.runUnlock()}
         onRequestDelete={() => setDialogMode('delete')}
