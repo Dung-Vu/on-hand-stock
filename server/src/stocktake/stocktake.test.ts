@@ -58,12 +58,12 @@ describe('stocktake module', () => {
     expect(line1.countedBy).toBe('counter01');
     expect(line1.countedAt).not.toBeNull();
 
-    // Chỉ sửa ghi chú không đụng system_qty và counted_at dù Odoo đã đổi sang 99
+    // Chỉ sửa ghi chú (không gửi countedQty) không đụng system_qty và counted_at dù Odoo đã đổi sang 99
     ctx.setCatalogItems([sampleItem({ productId: 101, name: 'DEMO-BON-A', onHand: 99 })]);
     const noteOnly = await fetch(`${ctx.baseUrl}/api/stocktake/sheets/${sheet.id}/lines/101`, {
       method: 'PUT',
       headers,
-      body: JSON.stringify({ countedQty: 12.25, note: 'chỉ sửa ghi chú' }),
+      body: JSON.stringify({ note: 'chỉ sửa ghi chú' }),
     });
     const line1AfterNote = (await noteOnly.json()) as SheetLine;
     expect(line1AfterNote.systemQty).toBe(14);

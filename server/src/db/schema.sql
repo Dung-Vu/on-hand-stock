@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS stocktake_lines (
   category VARCHAR(255),
   unit VARCHAR(50),
   system_qty DECIMAL(12,3) NOT NULL DEFAULT 0,
+  system_qty_updated_at TIMESTAMPTZ,
   counted_qty DECIMAL(12,3),
   variance DECIMAL(12,3) GENERATED ALWAYS AS (counted_qty - system_qty) STORED,
   note TEXT,
@@ -63,6 +64,7 @@ CREATE TABLE IF NOT EXISTS stocktake_lines (
 ALTER TABLE stocktake_lines ADD COLUMN IF NOT EXISTS company VARCHAR(20);
 ALTER TABLE stocktake_lines ADD COLUMN IF NOT EXISTS category VARCHAR(255);
 ALTER TABLE stocktake_lines ADD COLUMN IF NOT EXISTS unit VARCHAR(50);
+ALTER TABLE stocktake_lines ADD COLUMN IF NOT EXISTS system_qty_updated_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_stocktake_lines_session_id ON stocktake_lines(session_id);
 CREATE INDEX IF NOT EXISTS idx_stocktake_lines_product_id ON stocktake_lines(product_id);

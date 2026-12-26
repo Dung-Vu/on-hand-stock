@@ -46,6 +46,7 @@ export async function setupStocktakeServer() {
     sampleItem({ productId: 104, name: 'DEMO-OTHER-WH', warehouse: 'ORDAP', onHand: 5 }),
   ];
   let catalogMode: 'ok' | 'stale' | 'throw' = 'ok';
+  let catalogFetchedAt: string | null = null;
   const seenMaxAges: Array<number | undefined> = [];
 
   const catalogService: CatalogService = {
@@ -54,7 +55,7 @@ export async function setupStocktakeServer() {
       if (catalogMode === 'throw') throw new Error('Odoo offline');
       return {
         items: catalogItems,
-        fetchedAt: new Date().toISOString(),
+        fetchedAt: catalogFetchedAt ?? new Date().toISOString(),
         stale: catalogMode === 'stale',
       };
     },
@@ -99,6 +100,9 @@ export async function setupStocktakeServer() {
     },
     setCatalogMode(mode: 'ok' | 'stale' | 'throw') {
       catalogMode = mode;
+    },
+    setCatalogFetchedAt(iso: string | null) {
+      catalogFetchedAt = iso;
     },
     async close() {
       await new Promise<void>((resolve, reject) =>

@@ -18,16 +18,23 @@ export function createStocktakeService(deps: {
 
   async function resolveLiveSystemQty(
     warehouse: string,
-    productId: number
-  ): Promise<number | undefined> {
+    productId: number,
+    dbSystemQtyAt: string | null
+  ): Promise<{ qty: number; fetchedAt: string } | undefined> {
     try {
       const catalog = await deps.catalogService.getCatalog({ maxAgeMs: COUNT_CATALOG_MAX_AGE_MS });
-      // Nếu Odoo lỗi và bộ đệm trả số cũ thì giữ nguyên system_qty cũ trong DB
-      if (catalog.stale) return undefined;
+      if (catalog.stale) {
+        // Dùng số cũ của catalog nếu nó mới hơn mốc system_qty đang lưu trong DB
+        const catalogMs = Date.parse(catalog.fetchedAt);
+        const dbMs = dbSystemQtyAt ? Date.parse(dbSystemQtyAt) : Number.NaN;
+        if (!Number.isFinite(catalogMs) || (Number.isFinite(dbMs) && catalogMs <= dbMs)) {
+          return undefined;
+        }
+      }
       const item = catalog.items.find(
         candidate => candidate.warehouse === warehouse && candidate.productId === productId
       );
-      return item ? item.onHand : 0;
+      return { qty: item ? item.onHand : 0, fetchedAt: catalog.fetchedAt };
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       warn(`[Stocktake] Lỗi lấy tồn mới cho #${productId}, giữ system_qty cũ: ${detail}`);
@@ -66,8 +73,10 @@ export function createStocktakeService(deps: {
       }
 
       let snapshotItems;
+      let catalogFetchedAt: string;
       try {
         const catalog = await deps.catalogService.getCatalog();
+        catalogFetchedAt = catalog.fetchedAt;
         snapshotItems = catalog.items.filter(
           item => item.warehouse === input.warehouse && item.onHand > 0
         );
@@ -81,6 +90,14 @@ export function createStocktakeService(deps: {
         );
       }
 
+      if (snapshotItems.length === 0) {
+        throw new StocktakeError(
+          `Kho "${input.warehouse}" không có sản phẩm nào còn tồn để lập phiếu.`,
+          'WAREHOUSE_EMPTY',
+          400
+        );
+      }
+
       return deps.db.transaction(async tx => {
         const insertedId = await repo.insertSessionIfAbsent(tx, {
           month: input.month,
@@ -89,7 +106,7 @@ export function createStocktakeService(deps: {
         });
 
         if (insertedId !== null) {
-          await repo.insertSnapshotLines(tx, insertedId, snapshotItems);
+          await repo.insertSnapshotLines(tx, insertedId, snapshotItems, catalogFetchedAt);
           const summary = await repo.getSheetSummary(tx, insertedId);
           const lines = await repo.getSheetLines(tx, insertedId);
           return { sheet: { ...summary!, lines }, created: true };
@@ -108,31 +125,27 @@ export function createStocktakeService(deps: {
       actorId: number
     ): Promise<SheetLine> {
       const meta = await repo.getSessionMeta(deps.db, sheetId);
-      if (!meta) {
-        throw new StocktakeError('Không tìm thấy phiếu kiểm kho.', 'SHEET_NOT_FOUND', 404);
-      }
+      if (!meta) throw new StocktakeError('Không tìm thấy phiếu kiểm kho.', 'SHEET_NOT_FOUND', 404);
       if (repo.isLockedDbStatus(meta.status)) {
         throw new StocktakeError('Phiếu kiểm kho đã chốt, không thể chỉnh sửa.', 'SHEET_LOCKED', 409);
       }
 
       const existingLine = await repo.getSheetLine(deps.db, sheetId, productId);
       if (!existingLine) {
-        throw new StocktakeError(
-          'Không tìm thấy sản phẩm trong phiếu kiểm kho.',
-          'LINE_NOT_FOUND',
-          404
-        );
+        throw new StocktakeError('Không tìm thấy sản phẩm trong phiếu kiểm kho.', 'LINE_NOT_FOUND', 404);
       }
 
-      const isNoteOnly =
-        input.countedQty === undefined ||
-        (input.countedQty === existingLine.countedQty &&
-          (input.note !== undefined || existingLine.countedQty !== null));
-      const isClear = !isNoteOnly && input.countedQty === null;
+      // Có countedQty là vừa đếm (kể cả trùng số cũ); bỏ trống countedQty mới là chỉ sửa ghi chú
+      const isNoteOnly = input.countedQty === undefined;
+      const isClear = input.countedQty === null;
 
       // Gọi Odoo ngoài transaction để không giữ khoá hàng DB khi chờ mạng
-      const liveSystemQty =
-        !isNoteOnly && !isClear ? await resolveLiveSystemQty(meta.warehouse, productId) : undefined;
+      const dbSystemQtyAt =
+        !isNoteOnly && !isClear ? await repo.getLineSystemQtyAt(deps.db, sheetId, productId) : null;
+      const liveSystem =
+        !isNoteOnly && !isClear
+          ? await resolveLiveSystemQty(meta.warehouse, productId, dbSystemQtyAt)
+          : undefined;
 
       return deps.db.transaction(async tx => {
         // Khoá chia sẻ trên dòng phiếu giúp nhiều người đếm song song nhưng vẫn chặn đua với thao tác chốt
@@ -141,11 +154,7 @@ export function createStocktakeService(deps: {
           throw new StocktakeError('Không tìm thấy phiếu kiểm kho.', 'SHEET_NOT_FOUND', 404);
         }
         if (repo.isLockedDbStatus(lockedMeta.status)) {
-          throw new StocktakeError(
-            'Phiếu kiểm kho đã chốt, không thể chỉnh sửa.',
-            'SHEET_LOCKED',
-            409
-          );
+          throw new StocktakeError('Phiếu kiểm kho đã chốt, không thể chỉnh sửa.', 'SHEET_LOCKED', 409);
         }
 
         const updated = isNoteOnly
@@ -157,18 +166,15 @@ export function createStocktakeService(deps: {
             : await repo.saveLineCount(tx, {
                 sheetId,
                 productId,
-                systemQty: liveSystemQty,
+                systemQty: liveSystem?.qty,
+                systemQtyAt: liveSystem?.fetchedAt,
                 countedQty: input.countedQty as number,
                 note: input.note,
                 countedBy: actorId,
               });
 
         if (!updated) {
-          throw new StocktakeError(
-            'Không tìm thấy sản phẩm trong phiếu kiểm kho.',
-            'LINE_NOT_FOUND',
-            404
-          );
+          throw new StocktakeError('Không tìm thấy sản phẩm trong phiếu kiểm kho.', 'LINE_NOT_FOUND', 404);
         }
 
         return (await repo.getSheetLine(tx, sheetId, productId))!;

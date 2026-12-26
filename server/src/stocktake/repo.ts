@@ -1,14 +1,16 @@
-import type { StockItem } from '../../../shared/catalog.ts';
-import type { SheetLine, SheetSummary } from '../../../shared/stocktake.ts';
+import type { SheetSummary } from '../../../shared/stocktake.ts';
 import type { DbQueryable } from '../db/pool.ts';
-import {
-  mapLine,
-  mapSummary,
-  type LineRow,
-  type SessionMetaRow,
-  type SummaryRow,
-} from './mappers.ts';
+import { mapSummary, type SessionMetaRow, type SummaryRow } from './mappers.ts';
 
+export {
+  clearLineCount,
+  getLineSystemQtyAt,
+  getSheetLine,
+  getSheetLines,
+  insertSnapshotLines,
+  saveLineCount,
+  updateLineNoteOnly,
+} from './lines-repo.ts';
 export { isLockedDbStatus, mapSheetStatus, type SessionMetaRow } from './mappers.ts';
 
 const SUMMARY_SELECT = `
@@ -26,15 +28,6 @@ const SUMMARY_SELECT = `
   LEFT JOIN users lu ON s.locked_by = lu.id
   LEFT JOIN users compu ON s.completed_by = compu.id
   LEFT JOIN stocktake_lines sl ON sl.session_id = s.id
-`;
-
-const LINE_SELECT = `
-  SELECT
-    sl.product_id, sl.product_name, sl.category, sl.company, sl.unit,
-    sl.system_qty, sl.counted_qty, sl.variance, sl.note,
-    u.username AS counted_by_username, sl.counted_at
-  FROM stocktake_lines sl
-  LEFT JOIN users u ON sl.counted_by = u.id
 `;
 
 export async function listSheetSummaries(q: DbQueryable): Promise<SheetSummary[]> {
@@ -70,26 +63,6 @@ export async function getSheetSummaryByMonthWarehouse(
   return res.rows[0] ? mapSummary(res.rows[0]) : null;
 }
 
-export async function getSheetLines(q: DbQueryable, sheetId: number): Promise<SheetLine[]> {
-  const res = await q.query<LineRow>(
-    `${LINE_SELECT} WHERE sl.session_id = $1 ORDER BY sl.product_name ASC, sl.product_id ASC`,
-    [sheetId]
-  );
-  return res.rows.map(mapLine);
-}
-
-export async function getSheetLine(
-  q: DbQueryable,
-  sheetId: number,
-  productId: number
-): Promise<SheetLine | null> {
-  const res = await q.query<LineRow>(
-    `${LINE_SELECT} WHERE sl.session_id = $1 AND sl.product_id = $2`,
-    [sheetId, productId]
-  );
-  return res.rows[0] ? mapLine(res.rows[0]) : null;
-}
-
 export async function getSessionMeta(q: DbQueryable, sheetId: number): Promise<SessionMetaRow | null> {
   const res = await q.query<SessionMetaRow>(
     `SELECT id, month, warehouse, status FROM stocktake_sessions WHERE id = $1`,
@@ -123,85 +96,6 @@ export async function insertSessionIfAbsent(
     [input.month, input.warehouse, input.createdBy]
   );
   return res.rows[0] ? Number(res.rows[0].id) : null;
-}
-
-export async function insertSnapshotLines(
-  q: DbQueryable,
-  sessionId: number,
-  items: readonly StockItem[]
-): Promise<void> {
-  const seen = new Set<number>();
-  for (const item of items) {
-    if (seen.has(item.productId)) continue;
-    seen.add(item.productId);
-    await q.query(
-      `INSERT INTO stocktake_lines (session_id, product_id, product_name, company, category, unit, system_qty)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (session_id, product_id) DO NOTHING`,
-      [sessionId, item.productId, item.name, item.company, item.category, item.unit, item.onHand]
-    );
-  }
-}
-
-export async function updateLineNoteOnly(
-  q: DbQueryable,
-  sheetId: number,
-  productId: number,
-  note: string
-): Promise<boolean> {
-  const res = await q.query(
-    `UPDATE stocktake_lines SET note = $3, updated_at = NOW() WHERE session_id = $1 AND product_id = $2`,
-    [sheetId, productId, note]
-  );
-  return (res.rowCount ?? 0) > 0;
-}
-
-export async function clearLineCount(
-  q: DbQueryable,
-  sheetId: number,
-  productId: number,
-  note?: string
-): Promise<boolean> {
-  const res = await q.query(
-    `UPDATE stocktake_lines
-     SET counted_qty = NULL, counted_by = NULL, counted_at = NULL,
-         note = COALESCE($3, note), updated_at = NOW()
-     WHERE session_id = $1 AND product_id = $2`,
-    [sheetId, productId, note ?? null]
-  );
-  return (res.rowCount ?? 0) > 0;
-}
-
-export async function saveLineCount(
-  q: DbQueryable,
-  input: {
-    sheetId: number;
-    productId: number;
-    systemQty?: number;
-    countedQty: number;
-    note?: string;
-    countedBy: number;
-  }
-): Promise<boolean> {
-  if (input.systemQty !== undefined) {
-    const res = await q.query(
-      `UPDATE stocktake_lines
-       SET system_qty = $3, counted_qty = $4, counted_by = $5, counted_at = NOW(),
-           note = COALESCE($6, note), updated_at = NOW()
-       WHERE session_id = $1 AND product_id = $2`,
-      [input.sheetId, input.productId, input.systemQty, input.countedQty, input.countedBy, input.note ?? null]
-    );
-    return (res.rowCount ?? 0) > 0;
-  }
-
-  const res = await q.query(
-    `UPDATE stocktake_lines
-     SET counted_qty = $3, counted_by = $4, counted_at = NOW(),
-         note = COALESCE($5, note), updated_at = NOW()
-     WHERE session_id = $1 AND product_id = $2`,
-    [input.sheetId, input.productId, input.countedQty, input.countedBy, input.note ?? null]
-  );
-  return (res.rowCount ?? 0) > 0;
 }
 
 export async function setSessionLocked(
