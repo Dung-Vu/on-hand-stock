@@ -1,28 +1,63 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import jwt from 'jsonwebtoken';
 import { describe, expect, it } from 'vitest';
 import type { CatalogResponse } from '../../shared/catalog.ts';
 import { createApp, type AppDeps } from './app.ts';
+import { createAuthMiddleware } from './auth/middleware.ts';
+import { createAuthService } from './auth/service.ts';
 import type { CatalogService } from './catalog/service.ts';
+import { createMigrator } from './db/migrate.ts';
+import type { DbPool } from './db/pool.ts';
 import { OdooError } from './odoo/client.ts';
+import { createStocktakeService } from './stocktake/service.ts';
 import { ArteService } from './suppliers/arte/service.ts';
 import { GimmerstaService } from './suppliers/gimmersta/service.ts';
 
+const TEST_JWT_SECRET = 'app-test-secret';
+
+function createUnavailableDb(): DbPool {
+  const fail = () => {
+    const err = new Error('connect ECONNREFUSED 127.0.0.1:5432') as Error & { code: string };
+    err.code = 'ECONNREFUSED';
+    return Promise.reject(err);
+  };
+  return {
+    query: fail,
+    exec: fail,
+    transaction: fail,
+    async close() {},
+  };
+}
+
 async function withServer(
-  deps: Partial<AppDeps>,
+  overrides: Partial<AppDeps> & { db?: DbPool },
   run: (baseUrl: string) => Promise<void>
 ): Promise<void> {
-  const defaultCatalog: CatalogService = {
+  const db = overrides.db ?? createUnavailableDb();
+  const ensureMigrated = overrides.ensureMigrated ?? createMigrator(db);
+  const catalogService: CatalogService = overrides.catalogService ?? {
     async getCatalog(): Promise<CatalogResponse> {
       return { items: [], fetchedAt: '2026-01-01T00:00:00.000Z', stale: false };
     },
   };
-  const app = await createApp({
-    catalogService: deps.catalogService ?? defaultCatalog,
-    arteService: deps.arteService ?? new ArteService(),
-    gimmerstaService: deps.gimmerstaService ?? new GimmerstaService(),
+  const authService =
+    overrides.authService ?? createAuthService({ db, jwtSecret: TEST_JWT_SECRET, saltRounds: 4 });
+  const authMiddleware =
+    overrides.authMiddleware ?? createAuthMiddleware(authService, ensureMigrated);
+  const stocktakeService =
+    overrides.stocktakeService ?? createStocktakeService({ db, catalogService });
+
+  const app = createApp({
+    catalogService,
+    arteService: overrides.arteService ?? new ArteService(),
+    gimmerstaService: overrides.gimmerstaService ?? new GimmerstaService(),
+    authService,
+    authMiddleware,
+    stocktakeService,
+    ensureMigrated,
     enableRequestLog: false,
-    ...deps,
+    apiRateLimitMax: overrides.apiRateLimitMax,
   });
 
   const server = http.createServer(app);
@@ -53,6 +88,23 @@ describe('createApp', () => {
       const health = await fetch(`${baseUrl}/api/health`);
       expect(health.status).toBe(200);
       expect(await health.json()).toEqual({ status: 'ok' });
+    });
+  });
+
+  it('khi DB chết: /api/catalog vẫn chạy 200, còn auth và kiểm kho trả 503', async () => {
+    await withServer({}, async baseUrl => {
+      const catalogRes = await fetch(`${baseUrl}/api/catalog`);
+      expect(catalogRes.status).toBe(200);
+
+      const signedToken = jwt.sign(
+        { userId: 1, username: 'admin', role: 'admin', tokenVersion: 0 },
+        TEST_JWT_SECRET
+      );
+      const stocktakeRes = await fetch(`${baseUrl}/api/stocktake/sheets`, {
+        headers: { Authorization: `Bearer ${signedToken}` },
+      });
+      expect(stocktakeRes.status).toBe(503);
+      expect(await stocktakeRes.json()).toMatchObject({ error: { code: 'DB_UNAVAILABLE' } });
     });
   });
 
@@ -91,8 +143,7 @@ describe('createApp', () => {
     await withServer({ catalogService }, async baseUrl => {
       const ok = await fetch(`${baseUrl}/api/catalog?refresh=1`);
       expect(ok.status).toBe(200);
-      const payload = (await ok.json()) as CatalogResponse;
-      expect(payload.items).toHaveLength(1);
+      expect(((await ok.json()) as CatalogResponse).items).toHaveLength(1);
       expect(refreshFlags).toEqual([true]);
 
       failWith = new OdooError('secret odoo traceback 429', 'ODOO_RATE_LIMIT', {
@@ -108,7 +159,7 @@ describe('createApp', () => {
     });
   });
 
-  it('giữ nguyên validation lỗi cho ARTE/Gimmersta và không nạp legacy stocktake khi thiếu DATABASE_URL', async () => {
+  it('giữ nguyên validation lỗi cho ARTE/Gimmersta và báo 400 cho JSON sai cú pháp', async () => {
     await withServer({}, async baseUrl => {
       const badArte = await fetch(`${baseUrl}/api/arte/batches?reference=<bad>`);
       expect(badArte.status).toBe(400);
@@ -125,9 +176,6 @@ describe('createApp', () => {
       const badGimmersta = await fetch(`${baseUrl}/api/gimmersta/stock?product=https://evil.com/x`);
       expect(badGimmersta.status).toBe(400);
       expect(await badGimmersta.json()).toMatchObject({ success: false, code: 'INVALID_INPUT' });
-
-      const authRes = await fetch(`${baseUrl}/api/auth/login`, { method: 'POST' });
-      expect(authRes.status).toBe(404);
 
       const badJson = await fetch(`${baseUrl}/api/arte/check`, {
         method: 'POST',

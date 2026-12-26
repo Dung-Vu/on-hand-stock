@@ -9,9 +9,8 @@ RUN corepack enable && corepack prepare pnpm@11.5.1 --activate
 RUN pnpm install --prod --frozen-lockfile --filter onhand-stock-server...
 
 COPY shared ./shared
-COPY database/init.sql ./database/init.sql
 COPY server/src ./server/src
-COPY server/legacy-stocktake ./server/legacy-stocktake
+COPY server/scripts ./server/scripts
 
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001

@@ -27,9 +27,12 @@ logs/
 .git/
 .github/
 docs/
-scripts/
+/scripts/
 src/
 public/
+server/src/db/fixtures/
+server/src/db/pglite-helper.ts
+server/src/stocktake/test-harness.ts
 **/*.test.ts
 **/*.test.js
 

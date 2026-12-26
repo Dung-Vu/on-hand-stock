@@ -2,8 +2,13 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import type { ApiError } from '../../shared/catalog.ts';
+import type { AuthMiddleware } from './auth/middleware.ts';
+import { createAuthRouter } from './auth/routes.ts';
+import type { AuthService } from './auth/service.ts';
 import { createCatalogRouter } from './catalog/routes.ts';
 import type { CatalogService } from './catalog/service.ts';
+import { createStocktakeRouter } from './stocktake/routes.ts';
+import type { StocktakeService } from './stocktake/service.ts';
 import { createArteRouter } from './suppliers/arte/routes.ts';
 import type { ArteService } from './suppliers/arte/service.ts';
 import { createGimmerstaRouter } from './suppliers/gimmersta/routes.ts';
@@ -13,12 +18,15 @@ export interface AppDeps {
   catalogService: CatalogService;
   arteService: ArteService;
   gimmerstaService: GimmerstaService;
-  databaseUrl?: string;
+  authService: AuthService;
+  authMiddleware: AuthMiddleware;
+  stocktakeService: StocktakeService;
+  ensureMigrated: () => Promise<void>;
   enableRequestLog?: boolean;
   apiRateLimitMax?: number;
 }
 
-export async function createApp(deps: AppDeps): Promise<Express> {
+export function createApp(deps: AppDeps): Express {
   const app = express();
 
   // Tin tưởng 1 lớp proxy ngược (nginx/Cloudflare) để express-rate-limit đọc đúng IP thật
@@ -65,8 +73,22 @@ export async function createApp(deps: AppDeps): Promise<Express> {
   app.use('/api/catalog', createCatalogRouter(deps.catalogService));
   app.use('/api/arte', createArteRouter(deps.arteService));
   app.use('/api/gimmersta', createGimmerstaRouter(deps.gimmerstaService));
-
-  if (deps.databaseUrl) await (await import('../legacy-stocktake/mount.js')).mountLegacyStocktake(app);
+  app.use(
+    '/api/auth',
+    createAuthRouter({
+      authService: deps.authService,
+      authMiddleware: deps.authMiddleware,
+      ensureMigrated: deps.ensureMigrated,
+    })
+  );
+  app.use(
+    '/api/stocktake',
+    createStocktakeRouter({
+      stocktakeService: deps.stocktakeService,
+      authMiddleware: deps.authMiddleware,
+      ensureMigrated: deps.ensureMigrated,
+    })
+  );
 
   app.use('/api', (_req, res) => {
     const body: ApiError = {
