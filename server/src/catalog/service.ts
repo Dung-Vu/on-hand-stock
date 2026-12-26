@@ -56,6 +56,7 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
   });
 
   let lastOdooFetchAt: number | null = null;
+  const lastKnownCompanyMap = new Map<number, { id: number | null; name: string }>();
 
   async function fetchCompanyMap(
     productIds: readonly number[]
@@ -72,18 +73,32 @@ export function createCatalogService(deps: CatalogServiceDeps): CatalogService {
           [['id', 'in', chunk]],
           { fields: ['id', 'company_id'], limit: chunk.length }
         );
+        const byId = new Map<number, { id: number | null; name: string }>();
         for (const product of products) {
           const company = Array.isArray(product.company_id) ? product.company_id : null;
-          map.set(product.id, {
+          byId.set(product.id, {
             id: company ? company[0] : null,
             name: company ? company[1] : '',
           });
         }
+        // Chỉ khi Odoo trả bình thường mới coi company_id=false là chưa gắn công ty
+        for (const id of chunk) {
+          const resolved = byId.get(id) ?? { id: null, name: '' };
+          map.set(id, resolved);
+          lastKnownCompanyMap.set(id, resolved);
+        }
       }
     } catch (error) {
-      // Tra công ty là bước phụ, lỗi tạm thời không nên làm hỏng cả danh mục khi đa số khớp theo tiền tố nhóm
+      const unknownIds = uniqueIds.filter(id => !lastKnownCompanyMap.has(id));
+      if (unknownIds.length > 0) {
+        // Không để sản phẩm chưa rõ công ty rơi nhầm về Bonario; ném lỗi để cache trả bản cũ stale
+        throw error;
+      }
+      for (const id of uniqueIds) {
+        map.set(id, lastKnownCompanyMap.get(id)!);
+      }
       const detail = error instanceof Error ? error.message : String(error);
-      warn(`[Catalog] Không lấy được thông tin công ty từ Odoo, tiếp tục theo nhóm/tên: ${detail}`);
+      warn(`[Catalog] Lỗi tra công ty từ Odoo, dùng lại bản đồ công ty gần nhất: ${detail}`);
     }
 
     return map;
