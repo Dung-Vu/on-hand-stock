@@ -31,6 +31,7 @@ services:
         condition: service_healthy
     networks:
       - bonario-network
+      - shared-tunnel
     restart: unless-stopped
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://localhost:80/']
@@ -59,6 +60,7 @@ services:
         condition: service_healthy
     networks:
       - bonario-network
+      - shared-tunnel
     restart: unless-stopped
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://localhost:4001/api/health']
@@ -70,6 +72,10 @@ services:
 networks:
   bonario-network:
     driver: bridge
+  # Mạng của tunnel-master: thiếu mạng này thì tên miền không vào được.
+  shared-tunnel:
+    external: true
+    name: bonario-shared-tunnel
 
 volumes:
   postgres_data:
