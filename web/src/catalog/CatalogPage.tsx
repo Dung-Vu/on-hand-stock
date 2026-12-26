@@ -1,40 +1,75 @@
-import { useMemo, useState } from 'react';
-import type { CatalogResponse, StockStatus } from '@shared/catalog';
-import { formatVietnamTime } from '../theme/tet/season';
+import { useCallback, useMemo, useState } from 'react';
+import type { CatalogResponse, StockItem } from '@shared/catalog';
+import { formatVietnamTime, type SeasonInfo } from '../theme/tet/season';
 import type { AppUrlState } from '../url-state';
 import { CategoryRail } from './CategoryRail';
 import { EmptyState } from './EmptyState';
-import { FilterBar } from './FilterBar';
+import { FilterBar, Freshness, type FilterPatch } from './FilterBar';
 import { ItemDialog } from './ItemDialog';
+import { CatalogError, CatalogLoading } from './StateViews';
 import { StockTable } from './StockTable';
-import { findOtherWarehouses, type CatalogSelection } from './select';
+import {
+  STATUS_LABELS,
+  findOtherWarehouses,
+  formatCategoryLabel,
+  type CatalogSelection,
+} from './select';
 import styles from './CatalogPage.module.css';
+
+/** Tìm ra ít món như thế này thì dòng cao lên và khung ôm sát kết quả. */
+const FEW_RESULTS = 12;
+
+const NO_ITEMS: readonly StockItem[] = [];
 
 export interface CatalogPageProps {
   urlState: AppUrlState;
   selection: CatalogSelection;
+  searchTokens: readonly string[];
   catalog: CatalogResponse | null;
-  loading: boolean;
   refreshing: boolean;
   error: string | null;
-  isTet: boolean;
-  onCategoryChange: (category: string) => void;
-  onStatusChange: (status: StockStatus | '') => void;
-  onDiscontinuedToggle: (next: boolean) => void;
-  onSearchAllWarehouses: () => void;
-  onClearFilters: () => void;
+  season: SeasonInfo;
+  onFilterChange: (patch: FilterPatch) => void;
   onRefresh: () => void;
   onReload: () => void;
 }
 
-export function CatalogPage(props: CatalogPageProps) {
-  const { urlState, selection, catalog, loading, refreshing, error, isTet } = props;
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
+/** Bộ lọc đang chọn mà không còn món nào vẫn phải có mặt trong danh sách để thấy và bỏ chọn được. */
+function keepActiveOptions(selection: CatalogSelection, urlState: AppUrlState): CatalogSelection {
+  const { category, status } = urlState;
+  const { categories, statusCounts } = selection;
+  return {
+    ...selection,
+    categories:
+      !category || categories.some((option) => option.name === category)
+        ? categories
+        : [...categories, { name: category, label: formatCategoryLabel(category), count: 0 }],
+    statusCounts:
+      !status || statusCounts.some((option) => option.status === status)
+        ? statusCounts
+        : [...statusCounts, { status, label: STATUS_LABELS[status], count: 0 }],
+  };
+}
 
-  const allItems = catalog?.items ?? [];
+export function CatalogPage({
+  urlState,
+  selection: rawSelection,
+  searchTokens,
+  catalog,
+  refreshing,
+  error,
+  season,
+  onFilterChange,
+  onRefresh,
+  onReload,
+}: CatalogPageProps) {
+  const { company, warehouse, category, status, discontinued, q } = urlState;
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const openItem = useCallback((item: StockItem) => setSelectedKey(item.key), []);
+
+  const allItems = catalog?.items ?? NO_ITEMS;
   const selectedItem = useMemo(
-    () => (selectedKey ? allItems.find((item) => item.key === selectedKey) ?? null : null),
+    () => (selectedKey ? (allItems.find((item) => item.key === selectedKey) ?? null) : null),
     [allItems, selectedKey]
   );
   const otherWarehouses = useMemo(
@@ -42,149 +77,111 @@ export function CatalogPage(props: CatalogPageProps) {
     [allItems, selectedItem]
   );
 
-  const fetchedTime = catalog ? formatVietnamTime(catalog.fetchedAt) : '';
-  const updatedLabel = fetchedTime ? `Cập nhật ${fetchedTime}` : '';
-  const companyName = urlState.company === 'bonario' ? 'Bonario' : 'Ordinaire';
-  const warehouseLabel = urlState.warehouse || 'Tất cả kho';
-  const hasRows = selection.visibleItems.length > 0;
+  const selection = keepActiveOptions(rawSelection, urlState);
+  const { visibleItems, columns } = rawSelection;
 
-  const handleExport = async () => {
-    if (exporting || !hasRows) return;
-    setExporting(true);
-    try {
-      const { exportCatalogExcel } = await import('../export/excel');
-      await exportCatalogExcel(selection, urlState.company, urlState.warehouse);
-    } finally {
-      setExporting(false);
-    }
-  };
+  // Kho chưa món nào có số lô thì cột chỉ toàn ô trống, nên không dựng.
+  const hasLots = useMemo(
+    () =>
+      columns.lot &&
+      allItems.some(
+        (item) => item.company === company && item.warehouse === warehouse && item.lots.length > 0
+      ),
+    [allItems, columns.lot, company, warehouse]
+  );
+  const shownColumns = useMemo(() => ({ ...columns, lot: hasLots }), [columns, hasLots]);
+
+  const hasRows = visibleItems.length > 0;
+  const isFew = visibleItems.length <= FEW_RESULTS;
+  const updatedAt = catalog ? formatVietnamTime(catalog.fetchedAt) : '';
 
   return (
-    <div className={`wrap ${styles.body}`}>
-      <CategoryRail
-        categories={selection.categories}
-        total={selection.categoryTotal}
-        activeCategory={urlState.category}
-        onSelect={props.onCategoryChange}
-      />
-
-      <main id="main-content" className={styles.main} tabIndex={-1}>
-        <div className="print-only">
-          <h2>
-            Tồn kho {companyName} — {warehouseLabel}
-          </h2>
-          {updatedLabel ? <p>{updatedLabel}</p> : null}
-        </div>
-
-        <FilterBar
-          categories={selection.categories}
-          activeCategory={urlState.category}
-          statusCounts={selection.statusCounts}
-          activeStatus={urlState.status}
-          discontinuedCount={selection.discontinuedCount}
-          discontinuedOnly={urlState.discontinued}
-          updatedLabel={updatedLabel}
-          refreshing={refreshing}
-          exporting={exporting}
-          hasRows={hasRows}
-          onCategoryChange={props.onCategoryChange}
-          onStatusChange={props.onStatusChange}
-          onDiscontinuedToggle={props.onDiscontinuedToggle}
-          onRefresh={props.onRefresh}
-          onExport={handleExport}
-          onPrint={() => window.print()}
+    <div className={isFew && catalog ? `${styles.body} ${styles.few}` : styles.body}>
+      {catalog || !error ? (
+        <CategoryRail
+          categories={catalog ? selection.categories : null}
+          total={selection.categoryTotal}
+          activeCategory={category}
+          onSelect={(next) => onFilterChange({ category: next })}
         />
+      ) : null}
 
-        {catalog?.stale ? (
-          <div role="status" className={`${styles.notice} ${styles.stale}`} data-print="hide">
-            <span>Odoo đang lỗi, đây là số lúc {fetchedTime || '--:--'}</span>
-            <button type="button" className={styles.noticeBtn} onClick={props.onRefresh}>
-              Thử lại
-            </button>
-          </div>
-        ) : null}
-
-        {error && catalog ? (
-          <div role="alert" className={`${styles.notice} ${styles.errorBanner}`} data-print="hide">
-            <span>{error}</span>
-            <button type="button" className={styles.noticeBtn} onClick={props.onRefresh}>
-              Thử lại
-            </button>
-          </div>
-        ) : null}
-
-        <div className={styles.sheet}>
-          {loading && !catalog ? (
-            <div className={styles.stateCard}>
-              <progress className={styles.progress} aria-label="Đang tải tồn kho" />
-              <h2>Đang tải dữ liệu tồn kho…</h2>
-              <p>Chờ trong giây lát để lấy số mới nhất từ kho.</p>
-            </div>
-          ) : error && !catalog ? (
-            <div className={styles.stateCard} role="alert">
-              <h2>Không tải được tồn kho</h2>
-              <p>{error}</p>
-              <button type="button" className={styles.retryBtn} onClick={props.onReload}>
-                Thử lại
-              </button>
-            </div>
-          ) : hasRows ? (
-            <StockTable
-              groups={selection.groups}
-              columns={selection.columns}
-              warehouseLabel={warehouseLabel}
-              onSelectItem={(item) => setSelectedKey(item.key)}
-            />
-          ) : (
-            <EmptyState
-              warehouse={urlState.warehouse}
-              q={urlState.q}
-              otherWarehouseMatches={selection.otherWarehouseMatches}
-              isTet={isTet}
-              onSearchAllWarehouses={props.onSearchAllWarehouses}
-              onClearFilters={props.onClearFilters}
-            />
-          )}
-        </div>
+      <main id="main-content" className={styles.sheet} tabIndex={-1}>
+        <h2 className="sr-only">Tồn kho</h2>
 
         {catalog ? (
-          <div className={styles.mobileFooter} data-print="hide">
-            <span>{updatedLabel}</span>
-            <div className={styles.mobileActions}>
-              <button
-                type="button"
-                className={styles.mobileLink}
-                disabled={refreshing}
-                onClick={props.onRefresh}
-              >
-                {refreshing ? 'Đang tải…' : 'Tải lại'}
-              </button>
-              <button
-                type="button"
-                className={styles.mobileLink}
-                disabled={!hasRows || exporting}
-                onClick={handleExport}
-              >
-                Xuất Excel
-              </button>
-              <button
-                type="button"
-                className={styles.mobileLink}
-                disabled={!hasRows}
-                onClick={() => window.print()}
-              >
-                In
-              </button>
-            </div>
+          <FilterBar
+            selection={selection}
+            category={category}
+            status={status}
+            discontinued={discontinued}
+            updatedAt={updatedAt}
+            refreshing={refreshing}
+            onChange={onFilterChange}
+            onRefresh={onRefresh}
+          />
+        ) : error ? null : (
+          <div className={styles.barSpace} />
+        )}
+
+        {catalog && (error || catalog.stale) ? (
+          <div role="alert" className={styles.oldNumbers}>
+            <span>
+              Chưa lấy được số mới. Đang xem số lúc <b>{updatedAt}</b>.
+            </span>
+            <button type="button" disabled={refreshing} onClick={onRefresh}>
+              {refreshing ? 'Đang tải…' : 'Thử lại'}
+            </button>
           </div>
+        ) : null}
+
+        {!catalog ? (
+          error ? (
+            <CatalogError message={error} onRetry={onReload} />
+          ) : (
+            <CatalogLoading />
+          )
+        ) : hasRows ? (
+          <StockTable
+            groups={rawSelection.groups}
+            columns={shownColumns}
+            company={company}
+            isTet={season.isTet}
+            label={`Tồn kho ${warehouse || 'tất cả kho'}`}
+            searchTokens={searchTokens}
+            roomy={isFew && searchTokens.length > 0}
+            onSelectItem={openItem}
+          />
+        ) : (
+          <EmptyState
+            warehouse={warehouse}
+            q={q}
+            otherWarehouseMatches={selection.otherWarehouseMatches}
+            isTet={season.isTet}
+            onSearchAllWarehouses={() =>
+              onFilterChange({ warehouse: '', category: '', status: '' })
+            }
+            onClearFilters={() =>
+              onFilterChange({ q: '', category: '', status: '', discontinued: false })
+            }
+          />
+        )}
+
+        {catalog ? (
+          <Freshness
+            className={styles.mobileFreshness}
+            updatedAt={updatedAt}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
         ) : null}
       </main>
 
       <ItemDialog
         item={selectedItem}
         otherWarehouses={otherWarehouses}
-        isTet={isTet}
-        onSelectOther={(other) => setSelectedKey(other.key)}
+        isTet={season.isTet}
+        onSelectOther={openItem}
         onClose={() => setSelectedKey(null)}
       />
     </div>

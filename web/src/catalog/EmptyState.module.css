@@ -1,23 +1,41 @@
 .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 20px 60px;
   text-align: center;
-  padding: 56px 20px 64px;
 }
 
-.empty h3 {
-  font: 700 19px/1.35 var(--body);
-  margin: 16px 0 6px;
-}
-
-.empty p {
-  margin: 0 0 18px;
-  color: var(--phu);
+.sentence {
+  max-width: 26em;
+  margin: 22px 0 20px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .button {
   min-height: 44px;
-  padding: 0 20px;
-  border-radius: 10px;
-  font-weight: 600;
-  background: var(--band);
-  color: #ffffff;
+  padding: 0 22px;
+  border-radius: 3px;
+  background: var(--go);
+  color: var(--nga);
+  font-weight: 650;
+}
+
+.button:hover {
+  background: var(--son);
+}
+
+@media (max-width: 759px) {
+  .empty {
+    padding: 28px 20px 40px;
+  }
+
+  .sentence {
+    margin: 16px 0 18px;
+    font-size: 17px;
+  }
 }

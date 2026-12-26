@@ -1,50 +1,55 @@
 .group {
   display: flex;
-  background: var(--band-deep);
-  border-radius: 10px;
+  flex: none;
   padding: 3px;
+  background: var(--go);
+  border-radius: 3px;
 }
 
-.button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 13px 6px 8px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 14px;
-  color: #ffffff;
+.group button {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 2px;
+  color: var(--nga);
+  font-size: 14.5px;
+  font-weight: 550;
   white-space: nowrap;
 }
 
-.buttonNoIcon {
-  padding: 6px 14px;
+.group [aria-pressed='true'] {
+  background: var(--nga);
+  color: var(--go);
+  font-weight: 700;
 }
 
-/* Mở rộng vùng chạm theo chiều dọc đạt 44px mà không làm phồng chiều cao thanh chuyển. */
-.button::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  min-height: 44px;
-}
-
-.button[aria-pressed='true'] {
-  background: #ffffff;
-  color: var(--muc);
-}
-
-@media (max-width: 820px) {
-  .button {
-    padding: 6px 10px 6px 7px;
-    font-size: 13px;
+@media (max-width: 1663px) {
+  .group {
+    padding: 2px;
   }
 
-  .buttonNoIcon {
-    padding: 6px 12px;
+  .group button {
+    height: 26px;
+    padding: 0 11px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 759px) {
+  .group {
+    padding: 3px;
+  }
+
+  .group button {
+    position: relative;
+    height: 34px;
+    padding: 0 9px;
+    font-size: 13.5px;
+  }
+
+  /* Nhìn cao 34px nhưng chạm được 44px, dừng trước ô tìm. */
+  .group button::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0 -4px;
   }
 }

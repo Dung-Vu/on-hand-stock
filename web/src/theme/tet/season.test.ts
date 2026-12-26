@@ -1,67 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import { formatDateVN, formatVietnamDateCompact, formatVietnamTime, getSeasonInfo } from './season';
 
+// Giờ Việt Nam -> thời điểm tuyệt đối.
+const vn = (day: string, time: string) => new Date(`${day}T${time}+07:00`);
+
 describe('season (mùa Tết Đinh Mùi theo giờ Việt Nam)', () => {
-  it('đếm ngược trước giao thừa', () => {
-    const info = getSeasonInfo(new Date('2026-12-26T05:00:00Z'));
-    expect(info.mode).toBe('tet');
-    expect(info.isTet).toBe(true);
-    expect(info.monthLabel).toBe('Tháng 12');
-    expect(info.day).toBe(26);
-    expect(info.headline).toBe('Còn 42 ngày');
-    expect(info.subtitle).toBe('đến Tết Đinh Mùi');
+  it('đếm ngược trước Tết', () => {
+    expect(getSeasonInfo(vn('2026-12-26', '12:00:00'))).toEqual({
+      mode: 'tet',
+      isTet: true,
+      kind: 'countdown',
+      big: '42',
+      small: 'ngày nữa đến Tết Đinh Mùi',
+      line: 'Còn 42 ngày đến Tết',
+    });
   });
 
-  it('xử lý ranh giới giao thừa theo giờ Việt Nam (UTC+7)', () => {
-    // 2027-02-05 23:59:59 VN = 2027-02-05T16:59:59Z -> vẫn còn 1 ngày.
-    const beforeMidnight = getSeasonInfo(new Date('2027-02-05T16:59:59Z'));
-    expect(beforeMidnight.headline).toBe('Còn 1 ngày');
-    expect(beforeMidnight.subtitle).toBe('đến Tết Đinh Mùi');
-    expect(beforeMidnight.day).toBe(5);
-
-    // 2027-02-06 00:00:00 VN = 2027-02-05T17:00:00Z -> sang Mùng 1.
-    const mung1 = getSeasonInfo(new Date('2027-02-05T17:00:00Z'));
-    expect(mung1.isTet).toBe(true);
-    expect(mung1.day).toBe(6);
-    expect(mung1.headline).toBe('Mùng 1');
-    expect(mung1.subtitle).toBe('Tết Đinh Mùi');
+  it.each([
+    ['2027-02-05', '00:00:00', 'countdown', '1'],
+    ['2027-02-05', '23:59:00', 'countdown', '1'],
+    ['2027-02-06', '00:00:00', 'day', 'Mùng 1'],
+    ['2027-02-06', '23:59:00', 'day', 'Mùng 1'],
+    ['2027-02-15', '00:00:00', 'day', 'Mùng 10'],
+    ['2027-02-15', '23:59:00', 'day', 'Mùng 10'],
+    ['2027-02-16', '00:00:00', 'greeting', 'Chúc mừng năm mới'],
+    ['2027-02-16', '23:59:00', 'greeting', 'Chúc mừng năm mới'],
+    ['2027-02-20', '00:00:00', 'greeting', 'Chúc mừng năm mới'],
+    ['2027-02-20', '23:59:00', 'greeting', 'Chúc mừng năm mới'],
+    ['2027-02-21', '00:00:00', 'none', ''],
+    ['2027-02-21', '23:59:00', 'none', ''],
+  ])('%s %s -> %s "%s"', (day, time, kind, big) => {
+    const info = getSeasonInfo(vn(day, time));
+    expect(info.kind).toBe(kind);
+    expect(info.big).toBe(big);
+    expect(info.isTet).toBe(kind !== 'none');
+    expect(info.mode).toBe(kind === 'none' ? 'thuong' : 'tet');
   });
 
-  it('hiển thị Mùng 1 tới hết Mùng 10', () => {
-    const mung10 = getSeasonInfo(new Date('2027-02-15T10:00:00Z'));
-    expect(mung10.isTet).toBe(true);
-    expect(mung10.headline).toBe('Mùng 10');
-    expect(mung10.subtitle).toBe('Tết Đinh Mùi');
+  it('ghép chữ nhỏ và dòng tóm tắt theo từng mốc', () => {
+    expect(getSeasonInfo(vn('2027-02-06', '08:00:00'))).toMatchObject({
+      small: 'Tết Đinh Mùi',
+      line: 'Mùng 1 Tết Đinh Mùi',
+    });
+    expect(getSeasonInfo(vn('2027-02-16', '08:00:00'))).toMatchObject({
+      small: '',
+      line: 'Chúc mừng năm mới',
+    });
   });
 
-  it('chuyển sang Chúc mừng năm mới từ 16/02 tới hết rằm tháng Giêng 20/02/2027', () => {
-    const day16 = getSeasonInfo(new Date('2027-02-16T01:00:00Z'));
-    expect(day16.isTet).toBe(true);
-    expect(day16.headline).toBe('Chúc mừng năm mới');
-    expect(day16.subtitle).toBe('');
-
-    // 2027-02-20 23:59:59 VN = 2027-02-20T16:59:59Z -> vẫn là mùa Tết.
-    const endOfRam = getSeasonInfo(new Date('2027-02-20T16:59:59Z'));
-    expect(endOfRam.isTet).toBe(true);
-    expect(endOfRam.headline).toBe('Chúc mừng năm mới');
-  });
-
-  it('tự chuyển về ngày thường từ 00:00 VN ngày 21/02/2027', () => {
-    const afterRam = getSeasonInfo(new Date('2027-02-20T17:00:00Z'));
-    expect(afterRam.mode).toBe('thuong');
-    expect(afterRam.isTet).toBe(false);
-    expect(afterRam.day).toBe(21);
-  });
-
-  it('hỗ trợ xem thử bằng tham số ?mua=tet|thuong', () => {
-    const forceRegular = getSeasonInfo(new Date('2026-12-26T05:00:00Z'), 'thuong');
-    expect(forceRegular.isTet).toBe(false);
-    expect(forceRegular.mode).toBe('thuong');
-
-    const forceTet = getSeasonInfo(new Date('2027-05-01T05:00:00Z'), 'tet');
-    expect(forceTet.isTet).toBe(true);
-    expect(forceTet.mode).toBe('tet');
-    expect(forceTet.headline).toBe('Chúc mừng năm mới');
+  it('cho ép mùa bằng ?mua=tet|thuong', () => {
+    expect(getSeasonInfo(vn('2026-12-26', '12:00:00'), 'thuong')).toEqual({
+      mode: 'thuong',
+      isTet: false,
+      kind: 'none',
+      big: '',
+      small: '',
+      line: '',
+    });
+    expect(getSeasonInfo(vn('2027-05-01', '12:00:00'), 'tet')).toMatchObject({
+      mode: 'tet',
+      kind: 'greeting',
+    });
   });
 
   it('định dạng giờ và ngày Việt Nam', () => {

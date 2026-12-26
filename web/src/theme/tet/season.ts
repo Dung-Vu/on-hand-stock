@@ -3,10 +3,10 @@ export type SeasonMode = 'tet' | 'thuong';
 export interface SeasonInfo {
   mode: SeasonMode;
   isTet: boolean;
-  monthLabel: string;
-  day: number;
-  headline: string;
-  subtitle: string;
+  kind: 'countdown' | 'day' | 'greeting' | 'none';
+  big: string;
+  small: string;
+  line: string;
 }
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -60,27 +60,28 @@ export function getSeasonInfo(
 ): SeasonInfo {
   const { year, month, day } = getVietnamDateParts(now);
   const todayUtc = Date.UTC(year, month - 1, day);
-  const naturalTet = todayUtc <= RAM_THANG_GIENG_UTC;
-  const mode: SeasonMode = override ?? (naturalTet ? 'tet' : 'thuong');
-  const diffDays = Math.round((MUNG_1_UTC - todayUtc) / DAY_MS);
+  const mode: SeasonMode = override ?? (todayUtc <= RAM_THANG_GIENG_UTC ? 'tet' : 'thuong');
 
-  let headline = 'Chúc mừng năm mới';
-  let subtitle = '';
-
-  if (diffDays > 0) {
-    headline = `Còn ${diffDays} ngày`;
-    subtitle = 'đến Tết Đinh Mùi';
-  } else if (todayUtc <= MUNG_10_UTC) {
-    headline = `Mùng ${1 - diffDays}`;
-    subtitle = 'Tết Đinh Mùi';
+  if (mode === 'thuong') {
+    return { mode, isTet: false, kind: 'none', big: '', small: '', line: '' };
   }
 
-  return {
-    mode,
-    isTet: mode === 'tet',
-    monthLabel: `Tháng ${month}`,
-    day,
-    headline,
-    subtitle,
-  };
+  const diffDays = Math.round((MUNG_1_UTC - todayUtc) / DAY_MS);
+  if (diffDays > 0) {
+    return {
+      mode,
+      isTet: true,
+      kind: 'countdown',
+      big: String(diffDays),
+      small: 'ngày nữa đến Tết Đinh Mùi',
+      line: `Còn ${diffDays} ngày đến Tết`,
+    };
+  }
+  if (todayUtc <= MUNG_10_UTC) {
+    const big = `Mùng ${1 - diffDays}`;
+    const small = 'Tết Đinh Mùi';
+    return { mode, isTet: true, kind: 'day', big, small, line: `${big} ${small}` };
+  }
+  const greeting = 'Chúc mừng năm mới';
+  return { mode, isTet: true, kind: 'greeting', big: greeting, small: '', line: greeting };
 }

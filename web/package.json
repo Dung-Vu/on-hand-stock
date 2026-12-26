@@ -11,8 +11,8 @@
     "test": "vitest run --maxWorkers=2"
   },
   "dependencies": {
-    "@fontsource-variable/phudu": "^5.2.5",
-    "@fontsource/be-vietnam-pro": "^5.2.5",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/piazzolla": "^5.3.1",
     "exceljs": "^4.4.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
