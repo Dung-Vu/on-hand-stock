@@ -1,7 +1,7 @@
 import type { Sheet } from '@shared/stocktake';
 import { formatDateVN, formatVietnamTime } from '../theme/tet/season';
+import ui from '../ui/ui.module.css';
 import { formatMonthVN, formatWarehouseHeading, type SheetCounts } from './sheet-select';
-import styles from './SheetPage.module.css';
 
 export function SheetLoadState({
   loading,
@@ -15,44 +15,50 @@ export function SheetLoadState({
   onBack: () => void;
 }) {
   return (
-    <main id="main-content" className={`wrap ${styles.kk}`} tabIndex={-1}>
-      <div className={styles.sheet}>
-        <div className={styles.stateBox} role={loading ? undefined : 'alert'}>
-          <h2>{loading ? 'Đang tải phiếu kiểm kho…' : 'Không tải được phiếu kiểm kho'}</h2>
-          <p>
-            {loading
-              ? 'Chờ trong giây lát.'
-              : error || 'Phiếu không tồn tại hoặc máy chủ đang gặp sự cố.'}
-          </p>
-          {!loading ? (
-            <div className={styles.doneSecondary}>
-              <button type="button" className={`${styles.btn} ${styles.primaryBtn}`} onClick={onRetry}>
-                Thử lại
-              </button>
-              <button type="button" className={styles.btn} onClick={onBack}>
-                Về danh sách phiếu
-              </button>
-            </div>
-          ) : null}
-        </div>
+    <main id="main-content" className={`wrap ${ui.page}`} tabIndex={-1}>
+      <div className={`${ui.card} ${ui.state}`} role={loading ? 'status' : 'alert'}>
+        <p>{loading ? 'Đang tải phiếu kiểm kho…' : error || 'Không tải được phiếu kiểm kho.'}</p>
+        {loading ? null : (
+          <div className={ui.stateActions}>
+            <button type="button" className={ui.btn} onClick={onBack}>
+              Danh sách phiếu
+            </button>
+            <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onRetry}>
+              Thử lại
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );
 }
 
-export function SheetPrintHeader({ sheet, counts }: { sheet: Sheet; counts: SheetCounts }) {
+export function SheetPrintHeader({
+  sheet,
+  counts,
+  printed,
+}: {
+  sheet: Sheet;
+  counts: SheetCounts;
+  printed: number;
+}) {
   const locked = sheet.status === 'locked';
   return (
     <div className="print-only">
       <h2>
-        Phiếu kiểm kho — {formatWarehouseHeading(sheet.warehouse)}, tháng {formatMonthVN(sheet.month)}
+        Phiếu kiểm {formatWarehouseHeading(sheet.warehouse)}, tháng {formatMonthVN(sheet.month)}
       </h2>
       <p>
-        Đã đếm {counts.counted}/{counts.total}, lệch {counts.different}
+        Đã đếm {counts.counted}/{counts.total} món, lệch {counts.different} món.
         {locked && sheet.lockedAt
-          ? ` · ĐÃ CHỐT bởi ${sheet.lockedBy ?? ''} lúc ${formatDateVN(sheet.lockedAt)} ${formatVietnamTime(sheet.lockedAt)}`
-          : ''}
+          ? ` ${sheet.lockedBy ?? ''} chốt lúc ${formatVietnamTime(sheet.lockedAt)}, ${formatDateVN(sheet.lockedAt)}.`
+          : ' Phiếu chưa chốt.'}
       </p>
+      {printed < counts.total ? (
+        <p>
+          Bản in theo bộ lọc, chỉ có {printed}/{counts.total} món.
+        </p>
+      ) : null}
     </div>
   );
 }

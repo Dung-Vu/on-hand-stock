@@ -1,7 +1,18 @@
 import { useId, useState } from 'react';
-import { checkArteStock, fetchArteBatches, type ArteCheckData } from '../api/client';
-import { ArteResult } from './ArteResult';
+import {
+  checkArteStock,
+  fetchArteBatches,
+  isInputError,
+  type ArteBatchesData,
+  type ArteCheckData,
+} from '../api/client';
+import { formatNumber } from '../catalog/select';
+import { formatVietnamTime } from '../theme/tet/season';
+import ui from '../ui/ui.module.css';
+import { SupplierLayout, SupplierResult, type SupplierFailure } from './SupplierLayout';
 import styles from './SupplierPage.module.css';
+
+const MAX_AMOUNT = 100_000;
 
 export function ArtePage() {
   const refId = useId();
@@ -9,190 +20,174 @@ export function ArtePage() {
   const amountId = useId();
 
   const [reference, setReference] = useState('');
-  const [searchedRef, setSearchedRef] = useState('');
-  const [productName, setProductName] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
-  const [batches, setBatches] = useState<string[]>([]);
-  const [selectedBatch, setSelectedBatch] = useState('');
-  const [amountInput, setAmountInput] = useState('1');
-  const [loadingBatches, setLoadingBatches] = useState(false);
-  const [checkingStock, setCheckingStock] = useState(false);
-  const [checkResult, setCheckResult] = useState<ArteCheckData | null>(null);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [found, setFound] = useState<ArteBatchesData | null>(null);
+  const [batch, setBatch] = useState('');
+  const [amount, setAmount] = useState('1');
+  const [check, setCheck] = useState<ArteCheckData | null>(null);
+  const [loadingText, setLoadingText] = useState('');
+  const [failure, setFailure] = useState<SupplierFailure | null>(null);
 
-  const busy = loadingBatches || checkingStock;
+  const busy = Boolean(loadingText);
+  const batches = found?.batches ?? [];
 
-  const handleSearchBatches = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmed = reference.trim();
-    if (!trimmed) {
-      setErrorMessage('Vui lòng nhập mã sản phẩm ARTE');
-      return;
-    }
-
-    setSearchedRef(trimmed);
-    setLoadingBatches(true);
-    setErrorMessage('');
-    setCheckResult(null);
-    setBatches([]);
-    setSelectedBatch('');
-    setProductName('');
-    setImageUrl('');
-
+  const run = async (text: string, task: () => Promise<void>) => {
+    setLoadingText(text);
+    setFailure(null);
+    setCheck(null);
     try {
-      const data = await fetchArteBatches(trimmed);
-      setBatches(data.batches || []);
-      setProductName(data.productName || '');
-      setImageUrl(data.imageUrl || '');
+      await task();
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Không thể tra cứu lô hàng từ ARTE');
-    } finally {
-      setLoadingBatches(false);
-    }
-  };
-
-  const handleCheckStock = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const numericAmount = Number(amountInput);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 100000) {
-      setErrorMessage('Vui lòng nhập số lượng lớn hơn 0 và không vượt quá 100.000');
-      return;
-    }
-
-    setCheckingStock(true);
-    setErrorMessage('');
-    setCheckResult(null);
-
-    try {
-      const res = await checkArteStock({
-        reference: searchedRef,
-        batch: selectedBatch,
-        amount: numericAmount,
+      setFailure({
+        message: err instanceof Error ? err.message : 'Chưa tra được ARTE lúc này.',
+        retry: isInputError(err) ? null : () => void run(text, task),
       });
-      setCheckResult(res);
-      if (res.productName) setProductName(res.productName);
-      if (res.imageUrl) setImageUrl(res.imageUrl);
-    } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Không thể kiểm tra tồn kho');
     } finally {
-      setCheckingStock(false);
+      setLoadingText('');
     }
   };
 
-  const liveStatus = loadingBatches
-    ? 'Đang tìm kiếm lô hàng từ ARTE…'
-    : checkingStock
-      ? 'Đang kiểm tra tồn kho từ ARTE…'
-      : checkResult
-        ? `Kết quả: ${checkResult.available ? 'Còn hàng' : 'Không đủ số lượng'}. ${checkResult.message}`
-        : '';
+  const searchBatches = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const code = reference.trim();
+    if (!code) {
+      setFailure({ message: 'Nhập mã sản phẩm ARTE trước đã.', retry: null });
+      return;
+    }
+    setFound(null);
+    setBatch('');
+    void run('Đang hỏi ARTE, có khi mất tới một phút.', async () => {
+      const data = await fetchArteBatches(code);
+      setFound({ ...data, reference: code, batches: data.batches ?? [] });
+    });
+  };
 
-  const hasPreview = Boolean(productName || batches.length > 0 || checkResult);
+  const checkAmount = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy || !found) return;
+    const wanted = Number(amount.replace(',', '.'));
+    if (!amount.trim() || !Number.isFinite(wanted) || wanted <= 0 || wanted > MAX_AMOUNT) {
+      setFailure({ message: 'Số lượng phải lớn hơn 0 và không quá 100.000.', retry: null });
+      return;
+    }
+    void run('Đang hỏi ARTE còn đủ số lượng không.', async () => {
+      const data = await checkArteStock({ reference: found.reference, batch, amount: wanted });
+      setCheck(data);
+      setFound((prev) =>
+        prev
+          ? {
+              ...prev,
+              productName: data.productName || prev.productName,
+              imageUrl: data.imageUrl || prev.imageUrl,
+            }
+          : prev
+      );
+    });
+  };
 
   return (
-    <main id="main-content" className={`wrap ${styles.page}`} tabIndex={-1}>
-      <div className={styles.column}>
-        <section className={styles.card}>
-          <h2 className={styles.heading}>Tra tồn kho ARTE</h2>
-          <p className={styles.lead}>
-            Kiểm tra trực tiếp từ hệ thống ARTE International theo mã thiết kế, số lô và số lượng
-            cần đặt.
-          </p>
-
-          <div className="sr-only" aria-live="polite">
-            {liveStatus}
-          </div>
-
-          <form className={styles.form} onSubmit={handleSearchBatches}>
-            <div className={styles.field}>
-              <label className={styles.label} htmlFor={refId}>
-                Mã sản phẩm (Reference)
-              </label>
-              <div className={styles.row}>
+    <SupplierLayout
+      title="Tra tồn ARTE"
+      hint="Nhập mã để xem các lô đang có tại ARTE."
+      loadingText={loadingText}
+      failure={failure}
+      form={
+        <>
+          <form onSubmit={searchBatches}>
+            <div className={ui.field}>
+              <label htmlFor={refId}>Mã sản phẩm</label>
+              <div className={styles.inline}>
                 <input
                   id={refId}
                   type="text"
-                  className={styles.input}
+                  className={ui.input}
                   value={reference}
-                  placeholder="Nhập mã sản phẩm (VD: 60741)"
+                  placeholder="Ví dụ 60741"
                   autoComplete="off"
-                  disabled={busy}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  readOnly={busy}
                   onChange={(event) => setReference(event.target.value)}
                 />
-                <button type="submit" className={styles.primaryBtn} disabled={busy}>
-                  {loadingBatches ? 'Đang tìm…' : 'Tìm lô hàng'}
+                <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={busy}>
+                  Tìm lô
                 </button>
               </div>
             </div>
           </form>
 
-          {errorMessage ? (
-            <div role="alert" className={styles.alert}>
-              {errorMessage}
-            </div>
-          ) : null}
-
           {batches.length > 0 ? (
-            <form className={`${styles.form} ${styles.divider}`} onSubmit={handleCheckStock}>
-              <div className={styles.gridTwo}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor={batchId}>
-                    Chọn số lô
-                  </label>
-                  <select
-                    id={batchId}
-                    className={styles.select}
-                    value={selectedBatch}
-                    disabled={checkingStock}
-                    onChange={(event) => {
-                      setSelectedBatch(event.target.value);
-                      setCheckResult(null);
-                    }}
-                  >
-                    <option value="">Không chọn lô — kiểm tra toàn bộ</option>
-                    {batches.map((batch) => (
-                      <option key={batch} value={batch}>
-                        Lô {batch}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor={amountId}>
-                    Số lượng cần đặt
-                  </label>
-                  <input
-                    id={amountId}
-                    type="number"
-                    min="0.01"
-                    max="100000"
-                    step="any"
-                    className={styles.input}
-                    value={amountInput}
-                    disabled={checkingStock}
-                    onChange={(event) => setAmountInput(event.target.value)}
-                  />
-                </div>
+            <form className={styles.second} onSubmit={checkAmount}>
+              <div className={ui.field}>
+                <label htmlFor={batchId}>Số lô</label>
+                <select
+                  id={batchId}
+                  className={ui.input}
+                  value={batch}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setBatch(event.target.value);
+                    setCheck(null);
+                  }}
+                >
+                  <option value="">Mọi lô</option>
+                  {batches.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
               </div>
-
-              <button type="submit" className={styles.primaryBtn} disabled={checkingStock}>
-                {checkingStock ? 'Đang kiểm tra tồn kho…' : 'Kiểm tra khả dụng'}
+              <div className={ui.field}>
+                <label htmlFor={amountId}>Số lượng cần</label>
+                <input
+                  id={amountId}
+                  type="text"
+                  inputMode="decimal"
+                  className={ui.input}
+                  value={amount}
+                  autoComplete="off"
+                  readOnly={busy}
+                  onChange={(event) => setAmount(event.target.value)}
+                />
+              </div>
+              <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={busy}>
+                Xem còn đủ không
               </button>
             </form>
           ) : null}
-        </section>
-
-        {hasPreview ? (
-          <ArteResult
-            reference={searchedRef}
-            productName={productName}
-            imageUrl={imageUrl}
-            batches={batches}
-            checkResult={checkResult}
-          />
-        ) : null}
-      </div>
-    </main>
+        </>
+      }
+      result={
+        found ? (
+          <SupplierResult image={found.imageUrl} title={found.productName || `Mã ${found.reference}`}>
+            {check ? (
+              <>
+                <p>
+                  <span className={`${ui.badge} ${check.available ? ui.good : ui.warn}`}>
+                    {check.available ? 'Đủ số lượng' : 'Không đủ số lượng'}
+                  </span>
+                </p>
+                <dl>
+                  <dt>Số lượng cần</dt>
+                  <dd>{formatNumber(check.amount)}</dd>
+                  <dt>Số lô</dt>
+                  <dd>{check.batch || 'Mọi lô'}</dd>
+                  <dt>Tra lúc</dt>
+                  <dd>{formatVietnamTime(check.checkedAt)}</dd>
+                </dl>
+              </>
+            ) : null}
+            <h4>{batches.length > 0 ? `${batches.length} lô tại ARTE` : 'ARTE không có lô nào của mã này.'}</h4>
+            <ul className={styles.lots}>
+              {batches.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          </SupplierResult>
+        ) : null
+      }
+    />
   );
 }

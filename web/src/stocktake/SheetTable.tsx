@@ -3,7 +3,7 @@ import type { SheetLine } from '@shared/stocktake';
 import { CountRow } from './CountRow';
 import type { PendingMap } from './pending';
 import type { SheetLineGroup } from './sheet-select';
-import styles from './SheetPage.module.css';
+import styles from './SheetTable.module.css';
 
 export interface SheetTableProps {
   warehouse: string;
@@ -31,24 +31,33 @@ export function SheetTable({
   return (
     <table className={styles.table}>
       <caption className="sr-only">Chi tiết phiếu kiểm kho {warehouse}</caption>
+      <colgroup>
+        <col />
+        <col className={styles.colSystem} />
+        <col className={styles.colUnit} />
+        <col className={styles.colCount} />
+        <col className={styles.colDiff} />
+        <col className={styles.colNote} />
+        <col className={styles.colBy} />
+      </colgroup>
       <thead>
         <tr>
           <th scope="col">Sản phẩm</th>
-          <th scope="col" className={styles.numHead}>Hệ thống</th>
-          <th scope="col" className={styles.numHead}>Đếm được</th>
-          <th scope="col" className={styles.numHead}>Chênh lệch</th>
+          <th scope="col">Hệ thống</th>
           <th scope="col">Đơn vị</th>
+          <th scope="col">Đếm được</th>
+          <th scope="col">Lệch</th>
           <th scope="col">Ghi chú</th>
           <th scope="col">Người đếm</th>
         </tr>
       </thead>
       {groups.map((group) => (
         <tbody key={group.category}>
-          <tr className={styles.groupRow}>
+          <tr className={styles.group}>
             <th scope="colgroup" colSpan={7}>
               {group.label}
               <small>
-                {group.counted}/{group.items.length} món
+                đã đếm {group.counted}/{group.items.length}
               </small>
             </th>
           </tr>

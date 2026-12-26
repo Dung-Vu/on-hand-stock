@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SheetLine } from '@shared/stocktake';
+import { splitItemName, unitLabel } from '../catalog/item-text';
 import { formatNumber } from '../catalog/select';
 import { NoteControl } from './NoteControl';
 import { createEnterBlurGuard } from './save-queue';
@@ -79,57 +80,38 @@ export function CountRow({
     if (trimmed !== line.note) onSaveNote(line.productId, trimmed);
   };
 
-  const showMobileNoteRow = Boolean(line.note || noteOpen || (isDiff && !locked));
-  const noteProps = {
-    productName: line.name,
-    note: line.note,
-    noteDraft,
-    noteOpen,
-    locked,
-    isDiff,
-    onOpen: () => setNoteOpen(true),
-    onChange: setNoteDraft,
-    onFocus: () => setRowFocus(true),
-    onCommit: commitNote,
-  };
-
-  const renderStatus = (mobile: boolean) => {
-    if (liveQty === null) return null;
-    if (isPending) return <span className={styles.uns}>Chưa lưu</span>;
-    if (isDiff && liveDiff !== null) {
-      return (
-        <span className={`${styles.df} ${styles.dfNe}`}>
-          {mobile ? `Lệch ${formatSigned(liveDiff)}` : formatSigned(liveDiff)}
-        </span>
-      );
-    }
-    return <span className={`${styles.df} ${styles.dfOk}`}>Khớp</span>;
-  };
+  let diffCell = null;
+  if (liveDiff !== null) {
+    diffCell = isDiff ? <b>{formatSigned(liveDiff)}</b> : <span>Khớp</span>;
+  }
+  const { prefix, model, spec } = splitItemName(line.name);
+  const hasNoteLine = noteOpen || Boolean(line.note);
 
   return (
     <tr className={styles.row}>
-      <td className={styles.nameCell}>{line.name}</td>
-      <td className={`${styles.num} ${styles.desktopOnly}`}>{formatNumber(line.systemQty)}</td>
-
-      <td className={`${styles.mobileInfo} ${styles.onlyMobile}`}>
-        <span className={styles.sysLine}>
-          Hệ thống {formatNumber(line.systemQty)} {line.unit}
-        </span>
-        {liveQty !== null ? <span className={styles.mobileStatus}>{renderStatus(true)}</span> : null}
+      <td className={styles.name}>
+        <span>{prefix}</span>
+        <b>{model}</b>
+        {spec}
       </td>
+      <td className={styles.system}>{formatNumber(line.systemQty)}</td>
+      <td className={styles.unit}>{unitLabel(line.unit)}</td>
 
-      <td className={`${styles.num} ${styles.inputCell}`}>
+      <td className={styles.count}>
         {locked ? (
-          <span className={styles.finalQty}>
-            {line.countedQty === null ? '—' : formatNumber(line.countedQty)}
-          </span>
+          line.countedQty === null ? (
+            <span className={styles.uncounted}>Chưa đếm</span>
+          ) : (
+            <b>{formatNumber(line.countedQty)}</b>
+          )
         ) : (
           <>
-            <span className={styles.controls}>
+            <div className={styles.controls}>
               {line.countedQty === null ? (
                 <button
                   type="button"
                   className={styles.okBtn}
+                  aria-label={`Đúng ${formatNumber(line.systemQty)}, ${line.name}`}
                   data-print="hide"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
@@ -142,56 +124,70 @@ export function CountRow({
                   Đúng
                 </button>
               ) : null}
-              <input
-                ref={inputRef}
-                type="text"
-                inputMode="decimal"
-                className={
-                  invalidMsg ? `${styles.countInput} ${styles.countInputInvalid}` : styles.countInput
-                }
-                aria-label={`Số đếm cho ${line.name}`}
-                value={draft}
-                onFocus={() => {
-                  enterBlurGuardRef.current.reset();
-                  setRowFocus(true);
-                }}
-                onChange={(event) => {
-                  enterBlurGuardRef.current.reset();
-                  setDraft(event.target.value);
-                  if (invalidMsg) setInvalidMsg('');
-                }}
-                onBlur={() => {
-                  setRowFocus(false);
-                  if (enterBlurGuardRef.current.consumeBlurSkip()) return;
-                  commitCount(false);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter') return;
-                  event.preventDefault();
-                  if (commitCount(true)) {
-                    enterBlurGuardRef.current.markSubmittedByEnter();
-                    onAdvanceNext();
-                  }
-                }}
-              />
-            </span>
-            {invalidMsg ? <div className={styles.errorHint}>{invalidMsg}</div> : null}
+              <span className={styles.inputBox} data-pending={isPending}>
+                <input
+                  ref={inputRef}
+                  type="text"
+                  inputMode="decimal"
+                  enterKeyHint="next"
+                  autoComplete="off"
+                  aria-label={`Số đếm cho ${line.name}`}
+                  aria-invalid={invalidMsg ? true : undefined}
+                  value={draft}
+                  onFocus={() => {
+                    enterBlurGuardRef.current.reset();
+                    setRowFocus(true);
+                  }}
+                  onChange={(event) => {
+                    enterBlurGuardRef.current.reset();
+                    setDraft(event.target.value);
+                    if (invalidMsg) setInvalidMsg('');
+                  }}
+                  onBlur={() => {
+                    setRowFocus(false);
+                    if (enterBlurGuardRef.current.consumeBlurSkip()) return;
+                    commitCount(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    if (commitCount(true)) {
+                      enterBlurGuardRef.current.markSubmittedByEnter();
+                      onAdvanceNext();
+                    }
+                  }}
+                />
+                {isPending ? <span className="sr-only">Chưa lưu</span> : null}
+              </span>
+            </div>
+            {invalidMsg ? (
+              <p role="alert" className={styles.invalid}>
+                {invalidMsg}
+              </p>
+            ) : null}
           </>
         )}
       </td>
 
-      <td className={`${styles.num} ${styles.desktopOnly}`}>{renderStatus(false)}</td>
-      <td className={`${styles.muted} ${styles.desktopOnly}`}>{line.unit}</td>
-      <td className={styles.desktopOnly}>
-        <NoteControl {...noteProps} hoverFallback />
+      <td className={styles.diff}>{diffCell}</td>
+      <td className={hasNoteLine ? `${styles.note} ${styles.noteLine}` : styles.note}>
+        {locked ? (
+          line.note
+        ) : (
+          <NoteControl
+            productName={line.name}
+            note={line.note}
+            draft={noteDraft}
+            open={noteOpen}
+            suggested={isDiff}
+            onOpen={() => setNoteOpen(true)}
+            onChange={setNoteDraft}
+            onFocus={() => setRowFocus(true)}
+            onCommit={commitNote}
+          />
+        )}
       </td>
-      <td className={`${styles.muted} ${styles.desktopOnly}`}>{line.countedBy ?? ''}</td>
-
-      {showMobileNoteRow ? (
-        <td className={`${styles.mobileNoteCell} ${styles.onlyMobile}`}>
-          <NoteControl {...noteProps} hoverFallback={false} />
-        </td>
-      ) : null}
+      <td className={styles.countedBy}>{line.countedBy ?? ''}</td>
     </tr>
   );
 }

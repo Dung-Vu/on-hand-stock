@@ -1,227 +1,274 @@
-.row {
-  scroll-margin-top: 140px;
-}
-
 .row td {
-  padding: 7px 14px;
+  height: 56px;
+  padding: 5px 10px;
   border-bottom: 1px solid var(--line);
-  vertical-align: middle;
+  font-size: 14px;
+  line-height: 20px;
 }
 
-.nameCell {
-  font-weight: 500;
+.row .name {
+  padding-left: 20px;
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 
-.num {
+.name span {
+  color: var(--text-2);
+}
+
+.name b {
+  font-weight: 600;
+}
+
+.row .system,
+.row .count,
+.row .diff {
   text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+
+.row .system {
+  font-size: 15px;
+}
+
+.unit,
+.countedBy {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.count > b {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.uncounted {
+  color: var(--text-2);
 }
 
 .controls {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
+  display: flex;
   justify-content: flex-end;
+  gap: 8px;
 }
 
-.countInput {
-  width: 104px;
-  height: 48px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 10px;
-  text-align: right;
-  padding: 0 12px;
-  font-size: 19px;
+.okBtn {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: #ffffff;
-  color: var(--text);
-  scroll-margin-top: 140px;
+  transition: background-color 0.15s;
 }
 
-.countInput:focus {
-  outline: 3px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  outline-offset: 0;
+.okBtn:hover {
+  background: var(--hover);
+}
+
+.inputBox {
+  position: relative;
+  flex: none;
+}
+
+.inputBox input {
+  display: block;
+  width: 104px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #c3c9d1;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: 20px;
+  font-weight: 650;
+  text-align: right;
+  /* Nhảy sang món kế thì ô không nằm khuất sau thanh dính hay menu dưới. */
+  scroll-margin: calc(var(--sheet-bar) + 110px) 0 calc(var(--bottom-nav) + 24px);
+}
+
+.inputBox input:focus {
   border-color: var(--accent);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
-.countInputInvalid {
+.inputBox input[aria-invalid] {
   border-color: var(--danger);
   background: var(--danger-bg);
 }
 
-.okBtn {
-  height: 48px;
-  padding: 0 13px;
-  border-radius: 10px;
-  border: 1px solid var(--line-strong);
-  background: #ffffff;
-  color: var(--text);
-  font-weight: 600;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.okBtn:hover {
-  border-color: var(--accent);
-}
-
-.finalQty {
-  font-size: 17px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.df {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.dfOk {
-  color: var(--good);
-  font-weight: 500;
-}
-
-.dfNe {
-  color: var(--diff);
-  font-size: 17px;
-}
-
-.uns {
-  color: var(--low);
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.muted {
-  color: var(--text-2);
-  font-size: 14px;
-}
-
-.noteLink {
-  position: relative;
-  color: var(--text);
-  font-weight: 500;
-  font-size: 14px;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 4px;
-  text-align: left;
-}
-
-.noteLink::after {
+/* Chấm cam: số đang chờ gửi. */
+.inputBox[data-pending='true']::after {
   content: '';
   position: absolute;
-  left: -4px;
+  top: -4px;
   right: -4px;
-  top: 50%;
-  transform: translateY(-50%);
-  min-height: 44px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: #d98a1f;
+}
+
+.invalid {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.diff b {
+  color: var(--diff);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.diff span {
+  color: var(--good);
+  font-weight: 550;
 }
 
 .noteText {
-  color: var(--text-2);
-  font-size: 14px;
+  min-height: 36px;
   text-align: left;
   overflow-wrap: anywhere;
 }
 
-/* Trên máy tính, ô ghi chú trống chỉ hiện nút nhẹ khi rê chuột hoặc đi qua bằng Tab. */
-.noteHover {
-  opacity: 0;
+.noteAdd {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
   color: var(--text-2);
-  font-size: 13.5px;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 4px;
 }
 
-.row:hover .noteHover,
-.row:focus-within .noteHover,
-.noteHover:focus-visible {
-  opacity: 1;
+.noteAdd svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.noteInput {
-  width: 100%;
-  min-width: 150px;
-  height: 44px;
-  padding: 0 10px;
-  border: 1.5px solid var(--accent);
-  border-radius: 9px;
-  background: #ffffff;
-  font-size: 16px;
+/* Ô ghi chú trống chỉ hiện nút khi rê chuột, đi bằng Tab, hoặc món đang lệch. */
+@media (hover: hover) and (min-width: 821px) {
+  .noteAdd {
+    opacity: 0;
+  }
+
+  .row:hover .noteAdd,
+  .noteAdd:focus-visible,
+  .noteAdd[data-suggested='true'] {
+    opacity: 1;
+  }
 }
 
-.errorHint {
-  margin-top: 4px;
-  font-size: 12.5px;
-  color: var(--danger);
-}
+/* Điện thoại: tên món một hàng, các số một hàng, ghi chú (nếu có) một hàng. */
+@media screen and (max-width: 820px) {
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--count-cols);
+    align-items: center;
+    column-gap: 8px;
+    padding: 9px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
 
-.onlyMobile {
-  display: none;
-}
+  .row td,
+  .row .name {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
 
-@media (max-width: 820px) {
-  .desktopOnly {
+  .row .name {
+    grid-column: 1 / -1;
+    min-height: 26px;
+    padding: 2px 36px 6px 0;
+  }
+
+  .row .system,
+  .row .diff {
+    text-align: left;
+  }
+
+  .row .diff {
+    grid-area: 2 / 3;
+  }
+
+  .row .count {
+    grid-area: 2 / 4;
+  }
+
+  .invalid {
+    max-width: 168px;
+    margin-left: auto;
+  }
+
+  .okBtn,
+  .inputBox input {
+    height: 48px;
+  }
+
+  .countedBy {
     display: none;
   }
 
-  .onlyMobile {
-    display: block;
+  .row .note {
+    position: absolute;
+    top: 0;
+    right: 4px;
   }
 
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-    align-items: center;
+  .noteAdd {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
   }
 
-  .row td {
-    padding: 0;
-    border: 0;
-    background: none;
+  .noteAdd[data-suggested='true'] {
+    color: var(--diff);
   }
 
-  .nameCell {
+  .noteAdd span {
+    display: none;
+  }
+
+  .row .noteLine {
+    position: static;
     grid-column: 1 / -1;
-    grid-row: 1;
-    font-size: 15px;
-    line-height: 1.35;
-  }
-
-  .mobileInfo {
-    grid-area: 2 / 1;
-    font-size: 14px;
-    line-height: 1.4;
-  }
-
-  .sysLine {
-    display: block;
+    padding-top: 4px;
     color: var(--text-2);
   }
 
-  .mobileStatus {
-    display: block;
+  .noteText {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media print {
+  .row td {
+    height: auto;
   }
 
-  .inputCell {
-    grid-area: 2 / 2;
+  .inputBox {
+    flex: 1;
+    min-width: 0;
   }
 
-  .countInput {
-    width: 98px;
+  .inputBox[data-pending='true']::after {
+    display: none;
   }
 
-  .mobileNoteCell {
-    grid-column: 1 / -1;
-    grid-row: 3;
+  .inputBox input {
+    width: 100%;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    line-height: inherit;
   }
 }

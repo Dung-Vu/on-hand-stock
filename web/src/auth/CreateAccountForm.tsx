@@ -1,14 +1,16 @@
 import { useId, useState } from 'react';
 import type { Role, User } from '@shared/stocktake';
+import ui from '../ui/ui.module.css';
 import { createUser } from './session';
 import styles from './AccountsPage.module.css';
 
+export const MIN_PASSWORD = 8;
+
 export interface CreateAccountFormProps {
   onCreated: (user: User) => void;
-  onError: (message: string) => void;
 }
 
-export function CreateAccountForm({ onCreated, onError }: CreateAccountFormProps) {
+export function CreateAccountForm({ onCreated }: CreateAccountFormProps) {
   const userId = useId();
   const passId = useId();
   const roleId = useId();
@@ -17,21 +19,21 @@ export function CreateAccountForm({ onCreated, onError }: CreateAccountFormProps
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('counter');
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (submitting) return;
     const trimmed = username.trim();
-    if (!trimmed) {
-      onError('Vui lòng nhập tên đăng nhập.');
-      return;
-    }
-    if (password.length < 8) {
-      onError('Mật khẩu tối thiểu 8 ký tự.');
+    if (!trimmed || password.length < MIN_PASSWORD) {
+      setError(
+        trimmed ? `Mật khẩu cần ít nhất ${MIN_PASSWORD} ký tự.` : 'Nhập tên đăng nhập cho tài khoản mới.'
+      );
       return;
     }
 
     setSubmitting(true);
-    onError('');
+    setError('');
     try {
       const created = await createUser({ username: trimmed, password, role });
       setUsername('');
@@ -39,51 +41,34 @@ export function CreateAccountForm({ onCreated, onError }: CreateAccountFormProps
       setRole('counter');
       onCreated(created);
     } catch (err: unknown) {
-      onError(err instanceof Error ? err.message : 'Không tạo được tài khoản.');
+      setError(err instanceof Error ? err.message : 'Không tạo được tài khoản.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <form className={styles.createForm} onSubmit={handleSubmit}>
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={userId}>
-          Tên đăng nhập
-        </label>
+    <form className={`${ui.card} ${styles.create}`} onSubmit={handleSubmit}>
+      <div className={ui.field}>
+        <label htmlFor={userId}>Tên đăng nhập</label>
         <input
           id={userId}
           type="text"
-          className={styles.input}
+          className={ui.input}
           value={username}
           autoComplete="off"
-          disabled={submitting}
+          autoCapitalize="none"
+          spellCheck={false}
+          readOnly={submitting}
           onChange={(event) => setUsername(event.target.value)}
         />
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={passId}>
-          Mật khẩu (tối thiểu 8 ký tự)
-        </label>
-        <input
-          id={passId}
-          type="password"
-          className={styles.input}
-          value={password}
-          autoComplete="new-password"
-          disabled={submitting}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </div>
-
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor={roleId}>
-          Vai trò
-        </label>
+      <div className={ui.field}>
+        <label htmlFor={roleId}>Vai trò</label>
         <select
           id={roleId}
-          className={styles.select}
+          className={ui.input}
           value={role}
           disabled={submitting}
           onChange={(event) => setRole(event.target.value as Role)}
@@ -93,9 +78,28 @@ export function CreateAccountForm({ onCreated, onError }: CreateAccountFormProps
         </select>
       </div>
 
-      <button type="submit" className={styles.primaryBtn} disabled={submitting}>
+      <div className={ui.field}>
+        <label htmlFor={passId}>Mật khẩu, ít nhất {MIN_PASSWORD} ký tự</label>
+        <input
+          id={passId}
+          type="password"
+          className={ui.input}
+          value={password}
+          autoComplete="new-password"
+          readOnly={submitting}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+      </div>
+
+      <button type="submit" className={`${ui.btn} ${ui.primary}`} disabled={submitting}>
         {submitting ? 'Đang tạo…' : 'Tạo tài khoản'}
       </button>
+
+      {error ? (
+        <p role="alert" className={ui.alert}>
+          {error}
+        </p>
+      ) : null}
     </form>
   );
 }

@@ -1,9 +1,13 @@
 import type { CompanyKey } from '@shared/catalog';
-import type { Sheet, User } from '@shared/stocktake';
+import type { Sheet } from '@shared/stocktake';
 import { formatDateVN, formatVietnamTime } from '../theme/tet/season';
+import ui from '../ui/ui.module.css';
 import { CountProgress } from './CountProgress';
+import { SaveStatus } from './SaveStatus';
+import { SheetActions, type SheetActionsProps } from './SheetActions';
 import type { DroppedItemNotice } from './save-queue';
-import { SheetExtras, SheetFilterTools } from './SheetFilterTools';
+import { SheetFilterTools } from './SheetFilterTools';
+import { SheetNotices } from './SheetNotices';
 import {
   formatMonthVN,
   formatWarehouseHeading,
@@ -14,124 +18,79 @@ import styles from './SheetPage.module.css';
 
 export interface SheetHeaderProps {
   sheet: Sheet;
-  user: User;
   counts: SheetCounts;
   q: string;
   filter: LineFilter;
   companyFilter: CompanyKey | '';
   pendingCount: number;
   online: boolean;
-  busyAction: boolean;
-  exporting: boolean;
   noticeError: string;
   droppedNotices: readonly DroppedItemNotice[];
+  actions: SheetActionsProps;
   onBack: () => void;
   onSearchChange: (q: string) => void;
   onFilterChange: (filter: LineFilter) => void;
   onCompanyFilterChange: (company: CompanyKey | '') => void;
   onRetryPending: () => void;
   onDismissDropped: () => void;
-  onRequestLock: () => void;
-  onUnlock: () => void;
-  onRequestDelete: () => void;
-  onExport: () => void;
-  onPrint: () => void;
 }
 
 export function SheetHeader(props: SheetHeaderProps) {
-  const { sheet, user, counts, pendingCount, online } = props;
+  const { sheet, counts, pendingCount } = props;
   const locked = sheet.status === 'locked';
-  const titleText = `${formatWarehouseHeading(sheet.warehouse)}, tháng ${formatMonthVN(sheet.month)}`;
-  const subtitleText =
-    locked && sheet.lockedAt
-      ? `Chốt lúc ${formatVietnamTime(sheet.lockedAt)} ngày ${formatDateVN(sheet.lockedAt)}, người chốt: ${sheet.lockedBy || 'quản trị'}`
-      : `Người lập: ${sheet.createdBy}`;
 
   return (
     <>
-      <div className={styles.headIntro} data-print="hide">
-        <div className="wrap">
-          <button type="button" className={styles.backLink} onClick={props.onBack}>
-            ← Danh sách phiếu
-          </button>
+      <div className={`wrap ${styles.head}`} data-print="hide">
+        <button type="button" className={styles.back} onClick={props.onBack}>
+          <svg viewBox="0 0 8 12" aria-hidden="true">
+            <path d="M6.5 1 1.5 6l5 5" />
+          </svg>
+          Danh sách phiếu
+        </button>
 
-          <div className={styles.h1}>
-            <div>
-              <h2 className={styles.title}>{titleText}</h2>
-              <p className={styles.subtitle}>{subtitleText}</p>
-            </div>
+        <div className={styles.title}>
+          <h2 className={ui.heading}>
+            {formatWarehouseHeading(sheet.warehouse)}, tháng {formatMonthVN(sheet.month)}
+          </h2>
+          {locked ? <span className={`${ui.badge} ${ui.good}`}>Đã chốt</span> : null}
+        </div>
 
-            {locked ? <span className={styles.lockedBadge}>Đã chốt</span> : null}
+        <p className={styles.subtitle}>
+          {locked && sheet.lockedAt
+            ? `${sheet.lockedBy || 'Quản trị'} chốt lúc ${formatVietnamTime(sheet.lockedAt)}, ${formatDateVN(sheet.lockedAt)}`
+            : `${sheet.createdBy} lập phiếu`}
+        </p>
 
-            <div className={`${styles.acts} ${styles.onlyDesktop}`}>
-              <button
-                type="button"
-                className={styles.linkBtn}
-                disabled={props.exporting || sheet.lines.length === 0}
-                onClick={props.onExport}
-              >
-                {props.exporting ? 'Đang xuất…' : 'Xuất Excel'}
-              </button>
-              <button type="button" className={styles.linkBtn} onClick={props.onPrint}>
-                In
-              </button>
-              {!locked ? (
-                <button
-                  type="button"
-                  className={`${styles.btn} ${styles.primaryBtn}`}
-                  disabled={pendingCount > 0 || props.busyAction}
-                  title={pendingCount > 0 ? 'Gửi hết số chưa lưu trước khi chốt phiếu' : undefined}
-                  onClick={props.onRequestLock}
-                >
-                  Chốt phiếu
-                </button>
-              ) : user.role === 'admin' ? (
-                <>
-                  <button
-                    type="button"
-                    className={styles.btn}
-                    disabled={props.busyAction}
-                    onClick={props.onUnlock}
-                  >
-                    Mở lại phiếu
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.linkBtn} ${styles.linkDanger}`}
-                    disabled={props.busyAction}
-                    onClick={props.onRequestDelete}
-                  >
-                    Xoá phiếu
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </div>
+        <div className={styles.headActions}>
+          <SheetActions {...props.actions} />
         </div>
       </div>
 
-      {/* Chỉ giữ dính phần gọn (tiến độ, tìm & lọc) để mở bàn phím điện thoại không che hết. */}
-      <div className={styles.stickyBar} data-print="hide" data-testid="sheet-sticky">
-        <div className="wrap">
-          <CountProgress counted={counts.counted} total={counts.total} />
+      <SheetNotices
+        droppedNotices={props.droppedNotices}
+        noticeError={props.noticeError}
+        onDismissDropped={props.onDismissDropped}
+      />
 
-          <div className={styles.prog}>
+      {/* Chỉ giữ dính phần gọn (tiến độ, tìm, lọc) để bàn phím điện thoại không che hết bảng. */}
+      <div className={styles.bar} data-print="hide" data-testid="sheet-sticky">
+        <div className="wrap">
+          <div className={styles.progress}>
             <span>
-              Đã đếm <b>{counts.counted}/{counts.total}</b>
+              Đã đếm{' '}
+              <b>
+                {counts.counted}/{counts.total}
+              </b>
             </span>
-            <span className={styles.le}>
-              Lệch <b>{counts.different}</b>
-            </span>
-            {pendingCount > 0 ? (
-              <span className={styles.un}>
-                {pendingCount} món chưa lưu
-                <button type="button" className={styles.retryInline} onClick={props.onRetryPending}>
-                  Gửi lại
-                </button>
-              </span>
-            ) : !online ? (
-              <span className={styles.un}>Mất mạng</span>
-            ) : null}
+            <CountProgress counted={counts.counted} total={counts.total} />
+            {locked ? null : (
+              <SaveStatus
+                pendingCount={pendingCount}
+                online={props.online}
+                onRetry={props.onRetryPending}
+              />
+            )}
           </div>
 
           <SheetFilterTools
@@ -145,16 +104,6 @@ export function SheetHeader(props: SheetHeaderProps) {
           />
         </div>
       </div>
-
-      <SheetExtras
-        hasBothCompanies={counts.hasBothCompanies}
-        companyFilter={props.companyFilter}
-        online={online}
-        droppedNotices={props.droppedNotices}
-        noticeError={props.noticeError}
-        onCompanyFilterChange={props.onCompanyFilterChange}
-        onDismissDropped={props.onDismissDropped}
-      />
     </>
   );
 }

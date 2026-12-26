@@ -1,10 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { CompanyKey } from '@shared/catalog';
 import type { User } from '@shared/stocktake';
+import ui from '../ui/ui.module.css';
 import { mergePendingLines } from './pending';
 import { SheetConfirmDialog, type ConfirmDialogMode } from './SheetConfirmDialog';
+import { SheetActions, type SheetActionsProps } from './SheetActions';
 import { SheetHeader } from './SheetHeader';
-import { SheetMobileFooter } from './SheetMobileFooter';
 import { SheetLoadState, SheetPrintHeader, SheetPrintSignatures } from './SheetPrintBlock';
 import { SheetTable } from './SheetTable';
 import {
@@ -86,22 +87,33 @@ export function SheetPage({ sheetId, user, onBack }: SheetPageProps) {
   };
 
   const isDoneEmpty = filter === 'uncounted' && flatOrder.length === 0 && counts.total > 0 && !q.trim();
+  const actions: SheetActionsProps = {
+    locked,
+    isAdmin: user.role === 'admin',
+    lockBlocked: pendingCount > 0,
+    busy: sync.busyAction,
+    exporting,
+    hasLines: sheet.lines.length > 0,
+    onRequestLock: () => setDialogMode('lock'),
+    onUnlock: () => void sync.runUnlock(),
+    onRequestDelete: () => setDialogMode('delete'),
+    onExport: () => void handleExport(),
+    onPrint: () => window.print(),
+  };
 
   return (
-    <main id="main-content" tabIndex={-1}>
+    <main id="main-content" className={styles.sheetPage} tabIndex={-1}>
       <SheetHeader
         sheet={sheet}
-        user={user}
         counts={counts}
         q={q}
         filter={filter}
         companyFilter={companyFilter}
         pendingCount={pendingCount}
         online={sync.online}
-        busyAction={sync.busyAction}
-        exporting={exporting}
         noticeError={sync.noticeError}
         droppedNotices={sync.droppedNotices}
+        actions={actions}
         onBack={onBack}
         onSearchChange={setQ}
         onFilterChange={(next) => {
@@ -111,69 +123,71 @@ export function SheetPage({ sheetId, user, onBack }: SheetPageProps) {
         onCompanyFilterChange={setCompanyFilter}
         onRetryPending={() => void sync.flushPending()}
         onDismissDropped={sync.dismissDroppedNotices}
-        onRequestLock={() => setDialogMode('lock')}
-        onUnlock={() => void sync.runUnlock()}
-        onRequestDelete={() => setDialogMode('delete')}
-        onExport={() => void handleExport()}
-        onPrint={() => window.print()}
       />
 
       <div className="wrap">
-        <div className={styles.kk}>
-          <SheetPrintHeader sheet={sheet} counts={counts} />
+        <SheetPrintHeader sheet={sheet} counts={counts} printed={flatOrder.length} />
 
-          <div className={styles.sheet}>
-            {isDoneEmpty ? (
-              <div className={styles.stateBox}>
-                <h3>Đã đếm đủ {counts.total} món</h3>
-                <p>Không còn sản phẩm nào chưa đếm trong phiếu này.</p>
-                {!locked ? (
-                  <button
-                    type="button"
-                    className={`${styles.btn} ${styles.primaryBtn}`}
-                    disabled={pendingCount > 0 || sync.busyAction}
-                    onClick={() => setDialogMode('lock')}
-                  >
-                    Chốt phiếu
-                  </button>
-                ) : null}
-              </div>
-            ) : flatOrder.length === 0 ? (
-              <div className={styles.stateBox}>
-                <h3>Không có sản phẩm phù hợp</h3>
-                <p>Thử đổi bộ lọc hoặc xoá từ khoá tìm kiếm.</p>
-              </div>
-            ) : (
-              <SheetTable
-                warehouse={sheet.warehouse}
-                groups={groups}
-                flatOrder={flatOrder}
-                locked={locked}
-                pending={sync.pending}
-                onSaveCount={handleSaveCount}
-                onSaveNote={(id, note) => void sync.saveLinePatch(id, { note })}
-                onFocusChange={sync.setEditingProductId}
-              />
-            )}
-          </div>
-
-          <SheetMobileFooter
-            locked={locked}
-            user={user}
-            counts={counts}
-            pendingCount={pendingCount}
-            busyAction={sync.busyAction}
-            exporting={exporting}
-            hasLines={sheet.lines.length > 0}
-            onRequestLock={() => setDialogMode('lock')}
-            onUnlock={() => void sync.runUnlock()}
-            onRequestDelete={() => setDialogMode('delete')}
-            onExport={() => void handleExport()}
-            onPrint={() => window.print()}
-          />
-
-          <SheetPrintSignatures />
+        <div className={`${ui.card} ${styles.list}`}>
+          {isDoneEmpty ? (
+            <div className={ui.state}>
+              <p>Đã đếm đủ {counts.total} món.</p>
+              {locked ? null : (
+                <button
+                  type="button"
+                  className={`${ui.btn} ${ui.primary}`}
+                  disabled={actions.lockBlocked || actions.busy}
+                  onClick={actions.onRequestLock}
+                >
+                  Chốt phiếu
+                </button>
+              )}
+            </div>
+          ) : flatOrder.length === 0 ? (
+            <div className={ui.state}>
+              <p>
+                {q.trim() ? `Không thấy món nào khớp “${q.trim()}”.` : 'Không có món nào hợp với bộ lọc.'}
+              </p>
+              <button
+                type="button"
+                className={`${ui.btn} ${ui.primary}`}
+                onClick={() => {
+                  setQ('');
+                  setFilter('all');
+                  setCompanyFilter('');
+                }}
+              >
+                Xem tất cả
+              </button>
+            </div>
+          ) : (
+            <SheetTable
+              warehouse={sheet.warehouse}
+              groups={groups}
+              flatOrder={flatOrder}
+              locked={locked}
+              pending={sync.pending}
+              onSaveCount={handleSaveCount}
+              onSaveNote={(id, note) => void sync.saveLinePatch(id, { note })}
+              onFocusChange={sync.setEditingProductId}
+            />
+          )}
         </div>
+
+        <div className={styles.footActions} data-print="hide">
+          {locked ? null : (
+            <p>
+              {pendingCount > 0
+                ? `Còn ${pendingCount} món chưa lưu nên chưa chốt được.`
+                : counts.uncounted > 0
+                  ? `Còn ${counts.uncounted} món chưa đếm.`
+                  : `Đã đếm đủ ${counts.total} món.`}
+            </p>
+          )}
+          <SheetActions {...actions} />
+        </div>
+
+        <SheetPrintSignatures />
       </div>
 
       <SheetConfirmDialog

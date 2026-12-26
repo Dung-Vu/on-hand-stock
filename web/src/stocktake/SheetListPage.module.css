@@ -1,192 +1,49 @@
-.page {
-  padding-top: 24px;
-  padding-bottom: 60px;
-}
-
-.headRow {
+.head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.heading {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.lead {
-  margin: 4px 0 0;
-  color: var(--text-2);
-  font-size: 14px;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 18px 20px;
-  margin: 18px 0;
-}
-
-.createRow {
-  display: flex;
-  gap: 14px;
-  align-items: flex-end;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.label {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.control {
-  width: 200px;
-  height: 46px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background-color: #ffffff;
-  color: var(--text);
-  font-size: 16px;
-}
-
-.primaryBtn {
-  height: 46px;
-  padding: 0 20px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #ffffff;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.primaryBtn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.create {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: 168px 148px;
+  gap: 10px;
 }
 
 .alert {
-  margin-top: 12px;
-  padding: 11px 14px;
-  border-radius: 10px;
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-line);
-  color: var(--danger);
-  font-size: 14px;
+  margin-bottom: 16px;
 }
 
-.sheet {
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  overflow: clip;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.table th {
-  font-weight: 500;
-  font-size: 13px;
-  color: var(--text-2);
-  text-align: left;
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--line-strong);
-  white-space: nowrap;
-}
-
-.table td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: middle;
+.list {
+  overflow: hidden;
 }
 
 .row {
   cursor: pointer;
+  transition: background-color 0.12s;
 }
 
-.row:hover td {
+.row:hover {
   background: var(--hover);
 }
 
-.num {
-  text-align: right !important;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.openBtn {
-  text-align: left;
+.row button {
+  min-height: 36px;
   font-weight: 600;
-  color: var(--text);
-  border-radius: 4px;
-}
-
-.diff {
-  color: var(--diff);
-  font-weight: 700;
-  font-size: 15px;
+  text-align: left;
 }
 
 .muted {
   color: var(--text-2);
-  font-size: 14px;
 }
 
-.status {
-  display: inline-block;
-  padding: 0 9px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 24px;
-  white-space: nowrap;
-}
-
-.counting {
-  background: var(--low-bg);
-  color: var(--low);
-}
-
-.ready {
-  background: var(--incoming-bg);
-  color: var(--incoming);
-}
-
-.locked {
-  background: var(--good-bg);
-  color: var(--good);
-}
-
-.stateBox {
-  text-align: center;
-  padding: 48px 20px;
-}
-
-.stateBox h3 {
-  margin: 0 0 6px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.stateBox p {
-  margin: 0 0 18px;
-  color: var(--text-2);
+.diff {
+  color: var(--diff);
+  font-weight: 650;
 }
 
 .onlyMobile {
@@ -194,101 +51,52 @@
 }
 
 @media (max-width: 820px) {
+  .head {
+    display: block;
+  }
+
+  .create {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .create select {
+    padding-left: 10px;
+    padding-right: 24px !important;
+    background-position: right 9px center;
+  }
+
+  .create button {
+    padding: 0 13px;
+  }
+
+  .list {
+    margin-inline: calc(-1 * var(--gutter));
+    border-width: 1px 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
   .desktopOnly {
     display: none;
   }
 
   .onlyMobile {
-    display: block;
+    display: table-cell;
   }
 
-  .page {
-    padding-top: 14px;
-    padding-bottom: 36px;
+  .list th,
+  .list td {
+    padding-inline: 5px;
   }
 
-  .heading {
-    font-size: 21px;
+  .list td {
+    height: 52px;
+    white-space: nowrap;
   }
 
-  .card {
-    padding: 14px 16px;
-    margin: 14px 0;
-  }
-
-  .createRow {
-    gap: 10px;
-  }
-
-  .field {
-    flex: 1 1 120px;
-    min-width: 0;
-  }
-
-  .field:first-child {
-    flex: 1.4 1 172px;
-  }
-
-  .control {
-    width: 100%;
-    min-width: 0;
-    padding: 0 8px 0 10px;
-  }
-
-  .primaryBtn {
-    width: 100%;
-  }
-
-  .sheet {
-    margin: 0 -16px;
-    border-radius: 0;
-    border-width: 1px 0;
-  }
-
-  .table thead {
-    display: none;
-  }
-
-  .table,
-  .table tbody {
-    display: block;
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .row td {
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-
-  .cellWh {
-    grid-column: 1;
-    grid-row: 1;
-    font-size: 15.5px;
-  }
-
-  .cellStatus {
-    grid-area: 1 / 2;
-    text-align: right;
-  }
-
-  .cellMonthMob {
-    grid-area: 2 / 1;
-    color: var(--text-2);
-    font-size: 14px;
-  }
-
-  .cellStatsMob {
-    grid-area: 2 / 2;
-    text-align: right;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
+  .row button {
+    min-height: 44px;
   }
 }

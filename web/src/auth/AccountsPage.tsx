@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Role, User } from '@shared/stocktake';
-import { AccountRow } from './AccountRow';
+import type { CompanyKey } from '@shared/catalog';
+import type { User } from '@shared/stocktake';
+import ui from '../ui/ui.module.css';
+import { AccountRow, type AccountPatch } from './AccountRow';
 import { CreateAccountForm } from './CreateAccountForm';
 import { LoginForm } from './LoginForm';
 import { fetchUsers, updateUser } from './session';
 import styles from './AccountsPage.module.css';
 
 export interface AccountsPageProps {
+  company: CompanyKey;
+  isTet: boolean;
   currentUser: User | null;
   checkingSession: boolean;
   onGoStocktake: () => void;
 }
 
 export function AccountsPage({
+  company,
+  isTet,
   currentUser,
   checkingSession,
   onGoStocktake,
@@ -21,7 +27,7 @@ export function AccountsPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const isAdmin = currentUser?.role === 'admin';
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -36,110 +42,72 @@ export function AccountsPage({
   }, []);
 
   useEffect(() => {
-    if (currentUser?.role === 'admin') void loadUsers();
-  }, [currentUser?.id, currentUser?.role, loadUsers]);
+    if (isAdmin) void loadUsers();
+  }, [currentUser?.id, isAdmin, loadUsers]);
 
-  if (checkingSession) {
-    return (
-      <main id="main-content" className={`wrap ${styles.page}`} tabIndex={-1}>
-        <div className={styles.sheet}>
-          <div className={styles.stateBox}>
-            <p>Đang kiểm tra phiên đăng nhập…</p>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-  if (!currentUser) {
+  if (!checkingSession && !currentUser) {
     return (
       <LoginForm
-        title="Đăng nhập quản trị tài khoản"
-        description="Vui lòng đăng nhập bằng tài khoản quản trị để tiếp tục."
+        company={company}
+        isTet={isTet}
+        title="Quản lý tài khoản"
+        description="Đăng nhập bằng tài khoản quản trị để tiếp tục."
       />
     );
   }
 
-  if (currentUser.role !== 'admin') {
+  if (checkingSession || !isAdmin) {
     return (
-      <main id="main-content" className={`wrap ${styles.page}`} tabIndex={-1}>
-        <div className={styles.sheet}>
-          <div className={styles.stateBox}>
-            <h2 className={styles.heading}>Không có quyền truy cập</h2>
-            <p>Chỉ tài khoản Quản trị mới xem và chỉnh sửa được danh sách tài khoản.</p>
-            <button type="button" className={styles.primaryBtn} onClick={onGoStocktake}>
-              Về trang kiểm kho
+      <main id="main-content" className={`wrap ${ui.page}`} tabIndex={-1}>
+        <div className={`${ui.card} ${ui.state}`}>
+          <p>{checkingSession ? 'Đang kiểm tra đăng nhập…' : 'Chỉ quản trị mới xem được tài khoản.'}</p>
+          {checkingSession ? null : (
+            <button type="button" className={`${ui.btn} ${ui.primary}`} onClick={onGoStocktake}>
+              Về kiểm kho
             </button>
-          </div>
+          )}
         </div>
       </main>
     );
   }
 
-  const handlePatch = async (
-    id: number,
-    patch: { password?: string; role?: Role; active?: boolean }
-  ) => {
-    setBusyId(id);
-    setError('');
+  const handlePatch = async (id: number, patch: AccountPatch) => {
     setNotice('');
-    try {
-      const updated = await updateUser(id, patch);
-      setUsers((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      setNotice(`Đã cập nhật tài khoản “${updated.username}”.`);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không cập nhật được tài khoản.');
-      throw err;
-    } finally {
-      setBusyId(null);
-    }
+    const updated = await updateUser(id, patch);
+    setUsers((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    setNotice(`Đã cập nhật ${updated.username}.`);
   };
 
   return (
-    <main id="main-content" className={`wrap ${styles.page}`} tabIndex={-1}>
-      <section className={styles.card}>
-        <h2 className={styles.heading}>Quản lý tài khoản</h2>
-        <p className={styles.lead}>
-          Tạo tài khoản mới, đặt lại mật khẩu hoặc khoá quyền truy cập kiểm kho.
-        </p>
+    <main id="main-content" className={`wrap ${ui.page}`} tabIndex={-1}>
+      <div className={styles.head}>
+        <h2 className={ui.heading}>Tài khoản</h2>
+        <p role="status">{notice}</p>
+      </div>
 
-        <CreateAccountForm
-          onCreated={(created) => {
-            setUsers((prev) => [...prev, created]);
-            setNotice(`Đã tạo tài khoản “${created.username}”.`);
-          }}
-          onError={(msg) => {
-            setError(msg);
-            if (msg) setNotice('');
-          }}
-        />
+      <CreateAccountForm
+        onCreated={(created) => {
+          setUsers((prev) => [...prev, created]);
+          setNotice(`Đã tạo tài khoản ${created.username}.`);
+        }}
+      />
 
-        {error ? (
-          <div role="alert" className={styles.alert}>
-            {error}
-          </div>
-        ) : null}
-        {notice ? (
-          <div role="status" className={styles.okNotice}>
-            {notice}
-          </div>
-        ) : null}
-      </section>
-
-      <section className={styles.sheet}>
-        {loading ? (
-          <div className={styles.stateBox}>
-            <p>Đang tải danh sách tài khoản…</p>
-          </div>
-        ) : users.length === 0 ? (
-          <div className={styles.stateBox}>
-            <p>Chưa có tài khoản nào.</p>
-            <button type="button" className={styles.primaryBtn} onClick={() => void loadUsers()}>
-              Tải lại
-            </button>
+      <section className={`${ui.card} ${styles.list}`}>
+        {loading || error || users.length === 0 ? (
+          <div className={ui.state} role={error ? 'alert' : 'status'}>
+            <p>{loading ? 'Đang tải tài khoản…' : error || 'Chưa có tài khoản nào.'}</p>
+            {loading ? null : (
+              <button
+                type="button"
+                className={`${ui.btn} ${ui.primary}`}
+                onClick={() => void loadUsers()}
+              >
+                Thử lại
+              </button>
+            )}
           </div>
         ) : (
-          <table className={styles.table}>
+          <table className={`${ui.table} ${styles.table}`}>
             <caption className="sr-only">Danh sách tài khoản kiểm kho</caption>
             <thead>
               <tr>
@@ -147,7 +115,9 @@ export function AccountsPage({
                 <th scope="col">Vai trò</th>
                 <th scope="col">Tình trạng</th>
                 <th scope="col">Đăng nhập gần nhất</th>
-                <th scope="col">Thao tác</th>
+                <th scope="col">
+                  <span className="sr-only">Thao tác</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -155,8 +125,7 @@ export function AccountsPage({
                 <AccountRow
                   key={account.id}
                   account={account}
-                  isSelf={account.id === currentUser.id}
-                  busy={busyId === account.id}
+                  isSelf={account.id === currentUser?.id}
                   onPatch={handlePatch}
                 />
               ))}

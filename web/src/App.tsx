@@ -199,6 +199,8 @@ export function App() {
           <Suspense fallback={fallback}>
             {screen === 'stocktake' ? (
               <StocktakeWorkspace
+                company={urlState.company}
+                isTet={season.isTet}
                 user={session.user}
                 checkingSession={session.checking}
                 sheetId={urlState.sheetId}
@@ -212,6 +214,8 @@ export function App() {
               />
             ) : screen === 'accounts' ? (
               <AccountsPage
+                company={urlState.company}
+                isTet={season.isTet}
                 currentUser={session.user}
                 checkingSession={session.checking}
                 onGoStocktake={() => changeScreen('stocktake')}
@@ -221,7 +225,7 @@ export function App() {
             ) : (
               <SandbergPage />
             )}
-            </Suspense>
+          </Suspense>
         )}
       </div>
 

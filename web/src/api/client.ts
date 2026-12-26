@@ -52,48 +52,42 @@ export interface GimmerstaStockData {
 }
 
 const ARTE_MESSAGES: Record<string, string> = {
-  INVALID_REFERENCE:
-    'Mã sản phẩm không hợp lệ (tối đa 40 ký tự chữ cái, số, dấu chấm, gạch ngang).',
-  INVALID_BATCH: 'Lô hàng đã chọn không hợp lệ cho mã sản phẩm này.',
-  INVALID_AMOUNT: 'Số lượng tra cứu phải là số lớn hơn 0 và không vượt quá 100.000.',
-  INVALID_INPUT: 'Thông tin nhập vào không hợp lệ. Vui lòng kiểm tra lại.',
-  PRODUCT_NOT_FOUND: 'Không tìm thấy sản phẩm hoặc lô hàng trên hệ thống ARTE.',
-  AUTHENTICATION_FAILED: 'Không thể xác thực với hệ thống ARTE. Vui lòng liên hệ quản trị viên.',
-  SESSION_EXPIRED: 'Phiên kết nối ARTE đã hết hạn. Vui lòng thử lại.',
-  UPSTREAM_MAINTENANCE:
-    'Hệ thống tra tồn của ARTE đang bảo trì nên chưa tra được, không phải hết hàng. Vui lòng thử lại sau.',
-  UPSTREAM_ENDPOINT_MISSING:
-    'Hệ thống ARTE tạm thời thay đổi giao diện tra cứu, vui lòng liên hệ kỹ thuật.',
-  UPSTREAM_TOKEN_MISSING: 'Không thể lấy token bảo mật từ ARTE. Vui lòng thử lại sau.',
-  UPSTREAM_SNAPSHOT_MISSING: 'Không tìm thấy dữ liệu form kiểm tra tồn kho từ ARTE.',
-  UPSTREAM_UNCLASSIFIED:
-    'Không thể xác định trạng thái tồn kho từ ARTE. Vui lòng liên hệ bộ phận hỗ trợ.',
-  UPSTREAM_UPDATE_ERROR:
-    'Hệ thống ARTE tạm thời không phản hồi yêu cầu tra cứu. Vui lòng thử lại sau.',
-  INVALID_UPSTREAM_RESPONSE: 'Phản hồi từ ARTE không hợp lệ. Vui lòng thử lại sau.',
-  UPSTREAM_LOGIN_UNAVAILABLE: 'Không thể truy cập hệ thống đăng nhập ARTE. Vui lòng thử lại sau.',
-  RATE_LIMITED: 'Quá nhiều yêu cầu tra cứu trong thời gian ngắn. Vui lòng đợi 1 phút rồi thử lại.',
-  QUEUE_FULL: 'Hệ thống tra cứu ARTE đang bận xử lý nhiều yêu cầu, vui lòng thử lại sau giây lát.',
-  QUEUE_TIMEOUT: 'Yêu cầu trong hàng đợi đã quá thời gian phản hồi, vui lòng thử lại sau.',
-  CLIENT_ABORTED: 'Yêu cầu tra cứu đã bị hủy.',
-  TIMEOUT: 'Yêu cầu tới hệ thống ARTE đã quá thời gian phản hồi (timeout). Vui lòng thử lại sau.',
-  UPSTREAM_NETWORK_ERROR: 'Không thể kết nối tới máy chủ ARTE. Vui lòng kiểm tra kết nối mạng.',
-  ARTE_CONFIG_MISSING: 'Hệ thống chưa được cấu hình tài khoản tra cứu ARTE.',
-  UNKNOWN_ERROR: 'Có lỗi xảy ra khi tra cứu từ ARTE. Vui lòng thử lại sau.',
+  INVALID_REFERENCE: 'Mã chưa đúng: chỉ gồm chữ, số, dấu chấm, gạch ngang và không quá 40 ký tự.',
+  INVALID_BATCH: 'Lô đã chọn không thuộc mã này.',
+  INVALID_AMOUNT: 'Số lượng phải lớn hơn 0 và không quá 100.000.',
+  INVALID_INPUT: 'Thông tin nhập chưa đúng, xem lại giúp nhé.',
+  PRODUCT_NOT_FOUND: 'Không thấy mã này trên ARTE.',
+  AUTHENTICATION_FAILED: 'ARTE không cho đăng nhập nên chưa tra được. Báo quản trị giúp nhé.',
+  SESSION_EXPIRED: 'Phiên tra ARTE vừa hết hạn, bấm thử lại là được.',
+  UPSTREAM_MAINTENANCE: 'ARTE đang bảo trì nên chưa tra được, không phải hết hàng.',
+  UPSTREAM_ENDPOINT_MISSING: 'Trang tra tồn của ARTE vừa thay đổi. Báo quản trị giúp nhé.',
+  RATE_LIMITED: 'Tra hơi nhiều lần liền nhau, chờ một phút rồi thử lại.',
+  QUEUE_FULL: 'Nhiều người đang tra ARTE cùng lúc, chờ một lát rồi thử lại.',
+  QUEUE_TIMEOUT: 'Nhiều người đang tra ARTE cùng lúc, chờ một lát rồi thử lại.',
+  TIMEOUT: 'ARTE trả lời quá lâu nên chưa tra được.',
+  UPSTREAM_NETWORK_ERROR: 'Chưa kết nối được tới ARTE.',
+  ARTE_CONFIG_MISSING: 'Chưa có tài khoản tra ARTE trên máy chủ. Báo quản trị giúp nhé.',
+  UNKNOWN_ERROR: 'ARTE đang trục trặc nên chưa tra được, không phải hết hàng.',
 };
 
 const GIMMERSTA_MESSAGES: Record<string, string> = {
-  INVALID_INPUT: 'Nhập mã sản phẩm hoặc link chi tiết Gimmersta hợp lệ.',
-  PRODUCT_NOT_FOUND: 'Không tìm thấy đúng mã sản phẩm trên Gimmersta.',
-  AUTHENTICATION_FAILED: 'Không thể đăng nhập Gimmersta. Vui lòng liên hệ quản trị viên.',
-  CONFIG_MISSING: 'Chưa cấu hình tài khoản Gimmersta trên máy chủ.',
-  UPSTREAM_UNCLASSIFIED:
-    'Không đọc được trạng thái tồn từ Gimmersta. Vui lòng xem trực tiếp website.',
-  RATE_LIMITED: 'Tra cứu quá nhiều lần. Vui lòng thử lại sau một phút.',
-  QUEUE_FULL: 'Hệ thống tra cứu đang bận. Vui lòng thử lại sau.',
-  QUEUE_TIMEOUT: 'Yêu cầu chờ quá lâu. Vui lòng thử lại sau.',
-  UPSTREAM_NETWORK_ERROR: 'Không kết nối được tới Gimmersta. Vui lòng thử lại sau.',
+  INVALID_INPUT: 'Mã hoặc đường dẫn sản phẩm chưa đúng.',
+  PRODUCT_NOT_FOUND: 'Không thấy mã này trên Sandberg.',
+  AUTHENTICATION_FAILED: 'Sandberg không cho đăng nhập nên chưa tra được. Báo quản trị giúp nhé.',
+  CONFIG_MISSING: 'Chưa có tài khoản tra Sandberg trên máy chủ. Báo quản trị giúp nhé.',
+  UPSTREAM_UNCLASSIFIED: 'Chưa đọc được số tồn trên trang Sandberg.',
+  RATE_LIMITED: 'Tra hơi nhiều lần liền nhau, chờ một phút rồi thử lại.',
+  QUEUE_FULL: 'Nhiều người đang tra Sandberg cùng lúc, chờ một lát rồi thử lại.',
+  QUEUE_TIMEOUT: 'Nhiều người đang tra Sandberg cùng lúc, chờ một lát rồi thử lại.',
+  TIMEOUT: 'Sandberg trả lời quá lâu nên chưa tra được.',
+  UPSTREAM_NETWORK_ERROR: 'Chưa kết nối được tới Sandberg.',
+  UNKNOWN_ERROR: 'Sandberg đang trục trặc nên chưa tra được, không phải hết hàng.',
 };
+
+/** Lỗi do nhập sai: phải sửa ô nhập, bấm thử lại cũng vô ích. */
+export function isInputError(err: unknown): boolean {
+  return err instanceof RequestError && err.code.startsWith('INVALID_') && err.code !== 'INVALID_UPSTREAM_RESPONSE';
+}
 
 async function fetchWithTimeout(
   url: string,
@@ -303,23 +297,24 @@ export async function fetchGimmerstaStock(
     const payload = (await response.json().catch(() => null)) as SupplierEnvelope<GimmerstaStockData> | null;
     if (!response.ok || !payload?.success || !payload.data) {
       const code = payload?.code || 'UNKNOWN_ERROR';
-      const message =
-        (code && GIMMERSTA_MESSAGES[code]) ||
-        'Không thể tra cứu Gimmersta lúc này. Vui lòng thử lại sau.';
-      throw new RequestError(message, code, response.status);
+      throw new RequestError(
+        GIMMERSTA_MESSAGES[code] ?? GIMMERSTA_MESSAGES.UNKNOWN_ERROR!,
+        code,
+        response.status
+      );
     }
     return payload.data;
   } catch (err) {
     if (err instanceof RequestError) {
       if (err.code === 'TIMEOUT') {
-        throw new RequestError('Gimmersta phản hồi quá lâu. Vui lòng thử lại sau.', 'TIMEOUT', 504);
+        throw new RequestError(GIMMERSTA_MESSAGES.TIMEOUT!, 'TIMEOUT', 504);
       }
       throw err;
     }
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     if (err instanceof TypeError) {
-      throw new RequestError('Không kết nối được máy chủ tra cứu.', 'NETWORK_ERROR');
+      throw new RequestError(GIMMERSTA_MESSAGES.UPSTREAM_NETWORK_ERROR!, 'NETWORK_ERROR');
     }
-    throw new RequestError('Không thể tra cứu Gimmersta lúc này. Vui lòng thử lại sau.', 'UNKNOWN_ERROR');
+    throw new RequestError(GIMMERSTA_MESSAGES.UNKNOWN_ERROR!, 'UNKNOWN_ERROR');
   }
 }
