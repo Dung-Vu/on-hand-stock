@@ -33,25 +33,35 @@
   white-space: nowrap;
 }
 
-.search {
-  --field: 52px;
-  width: min(640px, 100%);
-  margin-top: 26px;
+/* Ô tìm bên trái, đếm ngược giữa khoảng trống còn lại; --branch là chỗ dành cho cành hoa bên phải. */
+.main {
+  --branch: 490px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 106px;
+  margin-top: 6px;
 }
 
-.season {
-  margin: 10px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
+.search {
+  --field: 52px;
+  /* Nổi trên quầng sáng của số bên cạnh. */
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  max-width: 640px;
+}
+
+.main > :nth-child(2) {
+  margin-inline: auto;
+}
+
+.scene ~ .inner .main {
+  padding-right: max(0px, var(--branch) - (100vw - min(var(--page), 100vw - 2 * var(--gutter))) / 2);
 }
 
 .compact .inner {
   padding-block: 16px;
-}
-
-.compact .season {
-  display: none;
 }
 
 .warehouses {
@@ -101,6 +111,42 @@
   display: none;
 }
 
+@media (max-width: 1240px) {
+  .main {
+    --branch: 402px;
+    gap: 22px;
+  }
+}
+
+/* Màn vừa: nhích cảnh hoa ra ngoài mép để hàng chữ đếm ngược không đè lên cành. */
+@media (min-width: 821px) and (max-width: 1100px) {
+  .compact .scene > div {
+    right: -56px;
+  }
+}
+
+@media (min-width: 821px) and (max-width: 960px) {
+  .main {
+    --branch: 290px;
+  }
+
+  .scene > div,
+  .compact .scene > div {
+    right: -120px;
+  }
+
+  /* Menu đã chiếm hết hàng: đếm ngược xuống hàng riêng. */
+  .compact .scene ~ .inner .top {
+    padding-bottom: 42px;
+  }
+
+  .compact .top > [data-kind] {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+  }
+}
+
 @media (max-width: 820px) {
   .inner {
     display: grid;
@@ -125,16 +171,32 @@
     margin-top: 10px;
   }
 
-  /* Dòng chữ mùa nằm ngay dưới tên app để header vẫn thấp. */
-  .season,
-  .compact .season {
+  .main,
+  .scene ~ .inner .main {
     display: block;
-    position: absolute;
-    top: 33px;
-    left: 0;
+    height: auto;
     margin: 0;
-    font-size: 13px;
-    line-height: 18px;
+    padding: 0;
+  }
+
+  /* Đếm ngược đứng ngay dưới tên app, cùng khoảng cao với nút đổi công ty. */
+  .main > :nth-child(2),
+  .compact .top > [data-kind] {
+    position: absolute;
+    top: 36px;
+    left: 0;
+  }
+
+  .compact .scene ~ .inner .top {
+    padding-bottom: 16px;
+  }
+
+  .scene ~ .inner .search {
+    margin-top: 21px;
+  }
+
+  .scene ~ .inner .top h1 {
+    margin-top: -4px;
   }
 
   .compact .inner {

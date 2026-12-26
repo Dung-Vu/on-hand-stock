@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { CompanyKey } from '@shared/catalog';
 import type { User } from '@shared/stocktake';
 import type { WarehouseOption } from '../catalog/select';
+import { Countdown } from '../theme/tet/Countdown';
 import { HeaderScene } from '../theme/tet/HeaderScene';
 import type { SeasonInfo } from '../theme/tet/season';
 import type { AppUrlState, ScreenKey } from '../url-state';
@@ -51,6 +52,9 @@ export function Header({
     }
   }, [rowRef, company, warehouse, category, status, discontinued, q]);
 
+  const countdown = season.isTet ? (
+    <Countdown season={season} company={company} compact={!isStock} />
+  ) : null;
   const picker = { warehouses, companyTotal, active: warehouse, onSelect: onWarehouseChange };
 
   return (
@@ -71,6 +75,7 @@ export function Header({
             <h1>Kho Bonario</h1>
             <CompanySwitch company={company} onChange={onCompanyChange} />
             <MainNav urlState={urlState} placement="top" onScreenChange={onScreenChange} />
+            {isStock ? null : countdown}
             {user ? (
               <UserMenu
                 user={user}
@@ -82,11 +87,13 @@ export function Header({
           </div>
 
           {isStock ? (
-            <div ref={topRef} className={styles.search} inert={stuck}>
-              <SearchBox value={q} active={!stuck} onChange={onSearchChange} />
+            <div className={styles.main}>
+              <div ref={topRef} className={styles.search} inert={stuck}>
+                <SearchBox value={q} active={!stuck} onChange={onSearchChange} />
+              </div>
+              {countdown}
             </div>
           ) : null}
-          {season.line ? <p className={styles.season}>{season.line}</p> : null}
         </div>
       </header>
 
