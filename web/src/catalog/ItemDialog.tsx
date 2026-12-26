@@ -26,7 +26,6 @@ export function ItemDialog({
   onClose,
 }: ItemDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const closeBtnRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const [copyFeedback, setCopyFeedback] = useState<{ text: string; ok: boolean } | null>(null);
   const lastAnnouncementRef = useRef('');
@@ -37,7 +36,8 @@ export function ItemDialog({
     if (!dialog) return;
     if (item && !dialog.open) {
       dialog.showModal();
-      closeBtnRef.current?.focus();
+      // Đặt focus ban đầu vào chính hộp (tabIndex=-1, không viền) để tránh vòng focus thừa khi mới mở.
+      dialog.focus();
     } else if (!item && dialog.open) {
       dialog.close();
     }
@@ -76,6 +76,7 @@ export function ItemDialog({
     <dialog
       ref={dialogRef}
       className={styles.dialog}
+      tabIndex={-1}
       aria-labelledby={titleId}
       onClose={onClose}
       {...closedByProp}
@@ -164,7 +165,6 @@ export function ItemDialog({
               Sao chép
             </button>
             <button
-              ref={closeBtnRef}
               type="button"
               className={styles.btn}
               onClick={() => dialogRef.current?.close()}

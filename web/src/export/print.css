@@ -10,7 +10,7 @@
   body {
     background: #ffffff !important;
     color: #000000 !important;
-    font-size: 11pt;
+    font-size: 10.5pt;
   }
 
   [data-print='hide'],
@@ -35,6 +35,33 @@
     margin: 0;
     font-size: 10pt;
     color: #444444;
+  }
+
+  .print-signatures {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16pt;
+    margin-top: 24pt;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .print-signatures strong {
+    display: block;
+    font-size: 10.5pt;
+  }
+
+  .print-signatures span {
+    display: block;
+    margin-top: 2pt;
+    font-size: 9pt;
+    color: #555555;
+  }
+
+  .print-signatures i {
+    display: block;
+    height: 46pt;
+    font-style: normal;
   }
 
   .wrap {

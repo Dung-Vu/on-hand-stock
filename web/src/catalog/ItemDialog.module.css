@@ -20,6 +20,11 @@
   overscroll-behavior: contain;
 }
 
+/* Không hiện vòng focus quanh vỏ hộp khi nhận focus ban đầu; các nút bên trong vẫn giữ :focus-visible. */
+.dialog:focus {
+  outline: none;
+}
+
 .dialog::backdrop {
   background: rgba(29, 25, 22, 0.65);
   overflow: hidden;
