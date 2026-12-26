@@ -7,6 +7,7 @@ describe('url-state', () => {
     expect(bonario.state).toEqual({
       company: 'bonario',
       screen: 'stock',
+      sheetId: null,
       warehouse: '',
       category: '',
       status: '',
@@ -29,6 +30,7 @@ describe('url-state', () => {
     expect(parsed.state).toEqual({
       company: 'ordinaire',
       screen: 'stock',
+      sheetId: null,
       warehouse: 'ORDST',
       category: 'DINING CHAIR',
       status: '',
@@ -51,6 +53,19 @@ describe('url-state', () => {
     const sandberg = parseUrlState('?warehouse=Kho%20Gimmersta');
     expect(sandberg.state.screen).toBe('sandberg');
     expect(serializeUrlState(sandberg.state)).toBe('?trang=sandberg');
+  });
+
+  it('hỗ trợ màn hình Kiểm kho (cả phiếu cụ thể) và Tài khoản cho cả hai công ty', () => {
+    const sheet = parseUrlState('?co=ordinaire&trang=kiem-kho&phieu=42');
+    expect(sheet.state.company).toBe('ordinaire');
+    expect(sheet.state.screen).toBe('stocktake');
+    expect(sheet.state.sheetId).toBe(42);
+    expect(sheet.needsRewrite).toBe(false);
+    expect(serializeUrlState(sheet.state)).toBe('?co=ordinaire&trang=kiem-kho&phieu=42');
+
+    const accounts = parseUrlState('?trang=tai-khoan');
+    expect(accounts.state.screen).toBe('accounts');
+    expect(serializeUrlState(accounts.state)).toBe('?trang=tai-khoan');
   });
 
   it('ép về tồn kho khi chọn Ordinaire với tham số trang ARTE/Sandberg', () => {

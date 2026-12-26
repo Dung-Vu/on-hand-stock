@@ -1,4 +1,5 @@
 import type { CompanyKey } from '@shared/catalog';
+import type { User } from '@shared/stocktake';
 import type { WarehouseOption } from '../catalog/select';
 import { BlocCalendar } from '../theme/tet/BlocCalendar';
 import { Branch } from '../theme/tet/Branch';
@@ -6,29 +7,34 @@ import type { SeasonInfo } from '../theme/tet/season';
 import { serializeUrlState, type AppUrlState, type ScreenKey } from '../url-state';
 import { CompanySwitch } from './CompanySwitch';
 import { SearchBox } from './SearchBox';
+import { UserMenu } from './UserMenu';
 import { WarehouseTabs } from './WarehouseTabs';
 import styles from './Band.module.css';
 
 export interface BandProps {
   urlState: AppUrlState;
   season: SeasonInfo;
+  user: User | null;
   warehouses: readonly WarehouseOption[];
   companyTotal: number;
   onCompanyChange: (company: CompanyKey) => void;
   onScreenChange: (screen: ScreenKey) => void;
   onWarehouseChange: (warehouse: string) => void;
   onSearchChange: (q: string) => void;
+  onLogout: () => void;
 }
 
 export function Band({
   urlState,
   season,
+  user,
   warehouses,
   companyTotal,
   onCompanyChange,
   onScreenChange,
   onWarehouseChange,
   onSearchChange,
+  onLogout,
 }: BandProps) {
   const { company, screen, warehouse, q } = urlState;
   const flowerKind = company === 'bonario' ? 'mai' : 'dao';
@@ -38,6 +44,7 @@ export function Band({
     const nextSearch = serializeUrlState({
       ...urlState,
       screen: targetScreen,
+      sheetId: null,
       warehouse: targetScreen === 'stock' ? urlState.warehouse : '',
       category: targetScreen === 'stock' ? urlState.category : '',
       status: targetScreen === 'stock' ? urlState.status : '',
@@ -63,8 +70,11 @@ export function Band({
       <a href="#main-content" className="skip-link">
         Chuyển tới nội dung chính
       </a>
-      {/* Đổi key theo công ty để hoa nở một lần khi mở trang hoặc chuyển Bonario/Ordinaire. */}
-      {season.isTet ? <Branch key={company} kind={flowerKind} /> : null}
+      {season.isTet ? (
+        <div className={styles.artClip}>
+          <Branch key={company} kind={flowerKind} />
+        </div>
+      ) : null}
       <div className="wrap">
         <div className={showStockBar ? styles.top : `${styles.top} ${styles.topCompact}`}>
           <h1 className={styles.brand}>Kho Bonario</h1>
@@ -77,6 +87,14 @@ export function Band({
               onClick={(event) => handleNavClick(event, 'stock')}
             >
               Tồn kho
+            </a>
+            <a
+              href={navHref('stocktake')}
+              className={styles.navLink}
+              aria-current={screen === 'stocktake' ? 'page' : undefined}
+              onClick={(event) => handleNavClick(event, 'stocktake')}
+            >
+              Kiểm kho
             </a>
             {company === 'bonario' ? (
               <>
@@ -99,6 +117,15 @@ export function Band({
               </>
             ) : null}
           </nav>
+
+          {user ? (
+            <UserMenu
+              user={user}
+              activeAccounts={screen === 'accounts'}
+              onOpenAccounts={() => onScreenChange('accounts')}
+              onLogout={onLogout}
+            />
+          ) : null}
         </div>
 
         {showStockBar ? (

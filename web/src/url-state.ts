@@ -1,11 +1,12 @@
 import type { CompanyKey, StockStatus } from '@shared/catalog';
 import type { SeasonMode } from './theme/tet/season';
 
-export type ScreenKey = 'stock' | 'arte' | 'sandberg';
+export type ScreenKey = 'stock' | 'stocktake' | 'accounts' | 'arte' | 'sandberg';
 
 export interface AppUrlState {
   company: CompanyKey;
   screen: ScreenKey;
+  sheetId: number | null;
   warehouse: string;
   category: string;
   status: StockStatus | '';
@@ -66,6 +67,29 @@ function cleanCategory(raw: string | null): string {
   return raw.trim().replace(/^(BON|ORD)\s*\/\s*/i, '');
 }
 
+function parsePositiveInt(raw: string | null): number | null {
+  if (!raw || !/^\d+$/.test(raw.trim())) return null;
+  const num = Number.parseInt(raw.trim(), 10);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
+}
+
+function parseScreen(rawScreen: string | null, rawWarehouse: string | null): ScreenKey {
+  if (rawScreen === 'kiem-kho') return 'stocktake';
+  if (rawScreen === 'tai-khoan') return 'accounts';
+  if (rawScreen === 'arte') return 'arte';
+  if (rawScreen === 'sandberg') return 'sandberg';
+  if (rawWarehouse?.trim() === 'Kho ARTE') return 'arte';
+  if (rawWarehouse?.trim() === 'Kho Gimmersta') return 'sandberg';
+  return 'stock';
+}
+
+function screenToParam(screen: ScreenKey): string | null {
+  if (screen === 'stocktake') return 'kiem-kho';
+  if (screen === 'accounts') return 'tai-khoan';
+  if (screen === 'arte' || screen === 'sandberg') return screen;
+  return null;
+}
+
 export function parseUrlState(
   search: string,
   savedCompany: CompanyKey = 'bonario'
@@ -78,21 +102,14 @@ export function parseUrlState(
   const company: CompanyKey = parsedCompany ?? savedCompany;
 
   const rawWarehouse = params.get('kho') ?? params.get('warehouse') ?? params.get('w');
-  let screen: ScreenKey = 'stock';
-  const rawScreen = params.get('trang');
-  if (rawScreen === 'arte' || rawScreen === 'sandberg') {
-    screen = rawScreen;
-  } else if (rawWarehouse?.trim() === 'Kho ARTE') {
-    screen = 'arte';
-  } else if (rawWarehouse?.trim() === 'Kho Gimmersta') {
-    screen = 'sandberg';
-  }
+  let screen = parseScreen(params.get('trang'), rawWarehouse);
 
-  // Ordinaire không có mục tra ARTE/Sandberg nên đưa về trang tồn kho.
-  if (company === 'ordinaire' && screen !== 'stock') {
+  // Ordinaire không có mục tra ARTE/Sandberg nên đưa về trang tồn kho; kiểm kho vẫn dùng cho cả hai.
+  if (company === 'ordinaire' && (screen === 'arte' || screen === 'sandberg')) {
     screen = 'stock';
   }
 
+  const sheetId = screen === 'stocktake' ? parsePositiveInt(params.get('phieu')) : null;
   const warehouse = screen === 'stock' ? cleanWarehouse(rawWarehouse) : '';
   const rawCategory = params.get('nhom') ?? params.get('category');
   const category = screen === 'stock' ? cleanCategory(rawCategory) : '';
@@ -115,6 +132,7 @@ export function parseUrlState(
   const state: AppUrlState = {
     company,
     screen,
+    sheetId,
     warehouse,
     category,
     status,
@@ -136,13 +154,20 @@ export function serializeUrlState(state: AppUrlState): string {
     state.screen === 'stock' &&
     Boolean(state.warehouse || state.category || state.status || state.discontinued || state.q);
 
-  // Ghi rõ co khi là Ordinaire hoặc khi có lọc để link chia sẻ không bị lệ thuộc localStorage người mở.
   if (state.company === 'ordinaire' || hasStockFilters) {
     params.set('co', state.company);
   }
 
-  if (state.screen !== 'stock' && state.company === 'bonario') {
-    params.set('trang', state.screen);
+  const screenParam = screenToParam(state.screen);
+  if (
+    screenParam &&
+    !(state.company === 'ordinaire' && (state.screen === 'arte' || state.screen === 'sandberg'))
+  ) {
+    params.set('trang', screenParam);
+  }
+
+  if (state.screen === 'stocktake' && state.sheetId) {
+    params.set('phieu', String(state.sheetId));
   }
 
   if (state.screen === 'stock') {
