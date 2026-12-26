@@ -1,0 +1,23 @@
+.empty {
+  text-align: center;
+  padding: 56px 20px 64px;
+}
+
+.empty h3 {
+  font: 700 19px/1.35 var(--body);
+  margin: 16px 0 6px;
+}
+
+.empty p {
+  margin: 0 0 18px;
+  color: var(--phu);
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font-weight: 600;
+  background: var(--band);
+  color: #ffffff;
+}

@@ -1,0 +1,111 @@
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10.5pt;
+  }
+
+  [data-print='hide'],
+  header,
+  aside,
+  dialog,
+  button {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+    margin-bottom: 12pt;
+  }
+
+  .print-only h2 {
+    margin: 0 0 4pt;
+    font-size: 14pt;
+  }
+
+  .print-only p {
+    margin: 0;
+    font-size: 10pt;
+    color: #444444;
+  }
+
+  .print-signatures {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16pt;
+    margin-top: 24pt;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .print-signatures strong {
+    display: block;
+    font-size: 10.5pt;
+  }
+
+  .print-signatures span {
+    display: block;
+    margin-top: 2pt;
+    font-size: 9pt;
+    color: #555555;
+  }
+
+  .print-signatures i {
+    display: block;
+    height: 46pt;
+    font-style: normal;
+  }
+
+  .wrap {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  main {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tbody {
+    display: table-row-group !important;
+    content-visibility: visible !important;
+    contain-intrinsic-size: auto !important;
+  }
+
+  tr {
+    display: table-row !important;
+    break-inside: avoid;
+  }
+
+  th,
+  td {
+    display: table-cell !important;
+    padding: 5pt 6pt !important;
+    border-bottom: 0.5pt solid #cccccc !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+
+  th {
+    border-bottom: 1pt solid #333333 !important;
+    font-weight: 700 !important;
+  }
+}

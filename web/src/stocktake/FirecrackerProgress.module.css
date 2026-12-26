@@ -1,0 +1,55 @@
+.phao {
+  position: relative;
+  height: 20px;
+  margin: 0 0 6px;
+  max-width: 560px;
+  --vien-phao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20'%3E%3Cpath d='M0 9.3H10V10.7H0Z'/%3E%3Crect x='2.6' y='.4' width='5.2' height='9' rx='1.2' transform='rotate(-20 5 5)'/%3E%3Crect x='2.6' y='10.6' width='5.2' height='9' rx='1.2' transform='rotate(20 5 15)'/%3E%3C/svg%3E");
+}
+
+.phaoTrack,
+.phaoFill {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--vien-phao) 0 0 / 10px 20px repeat-x;
+  mask: var(--vien-phao) 0 0 / 10px 20px repeat-x;
+}
+
+.phaoTrack {
+  background: #D3D6C9;
+}
+
+/* Tăng theo từng viên pháo 10px trọn vẹn; màu đỏ son cho cả hai công ty. */
+.phaoFill {
+  background: var(--son);
+  right: auto;
+  width: var(--p);
+  width: round(down, var(--p), 10px);
+}
+
+/* Đạt 100% thì đỏ trọn chiều dài dây pháo, không sót viên xám cuối. */
+.phaoFull {
+  width: 100%;
+}
+
+.flat {
+  position: relative;
+  height: 10px;
+  margin: 0 0 6px;
+  max-width: 560px;
+  border-radius: 5px;
+  background: #D3D6C9;
+  overflow: hidden;
+}
+
+.flatFill {
+  display: block;
+  height: 100%;
+  background: var(--band);
+}
+
+@media (max-width: 820px) {
+  .phao,
+  .flat {
+    margin: 0 0 4px;
+  }
+}

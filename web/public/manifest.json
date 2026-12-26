@@ -1,0 +1,21 @@
+{
+  "name": "Kho Bonario",
+  "short_name": "Kho Bonario",
+  "description": "Tra cứu tồn kho Bonario và Ordinaire",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F6F0",
+  "theme_color": "#A9161D",
+  "orientation": "any",
+  "scope": "/",
+  "lang": "vi",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
