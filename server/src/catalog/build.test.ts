@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCatalog } from './build.ts';
-import { computeStockStatus, isDisplayOnlyCategory, toVietnamDate } from './rules.ts';
+import { computeStockStatus, isDisplayOnly, toVietnamDate } from './rules.ts';
 
 describe('catalog rules and buildCatalog', () => {
   it('đổi thời gian UTC của Odoo sang ngày Việt Nam (+7)', () => {
@@ -169,10 +169,16 @@ describe('catalog rules and buildCatalog', () => {
   });
 
   it('tách mọi hàng thuộc nhóm gốc trưng bày khỏi danh mục, ở kho nào và công ty nào cũng vậy', () => {
-    expect(isDisplayOnlyCategory('VB')).toBe(true);
-    expect(isDisplayOnlyCategory(' vb/ Demo / Con ')).toBe(true);
-    expect(isDisplayOnlyCategory('VBX / DEMO')).toBe(false);
-    expect(isDisplayOnlyCategory('BON / VB')).toBe(false);
+    expect(isDisplayOnly(1, 'VB')).toBe(true);
+    expect(isDisplayOnly(1, ' vb/ Demo / Con ')).toBe(true);
+    expect(isDisplayOnly(1, 'VBX / DEMO')).toBe(false);
+    expect(isDisplayOnly(1, 'BON / VB')).toBe(false);
+
+    // Phôi, khung thì ẩn, trừ món có bán lẻ; món trưng bày lẻ ẩn theo mã, không kéo theo cả nhóm
+    expect(isDisplayOnly(1, 'ORD / NVL / RESSUB')).toBe(true);
+    expect(isDisplayOnly(167868, 'ORD / NVL / RESSUB')).toBe(false);
+    expect(isDisplayOnly(192962, 'ORD / ACCESSORIES')).toBe(true);
+    expect(isDisplayOnly(1, 'ORD / ACCESSORIES')).toBe(false);
 
     const row = (id: number, name: string, category: string, location: [number, string]) => ({
       product_id: [id, name] as const,

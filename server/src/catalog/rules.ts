@@ -28,8 +28,17 @@ export const WAREHOUSE_MAP: Readonly<Record<string, string>> = {
   Incomming: 'Kho Vải',
 };
 
-// Nhóm gốc chỉ chứa hàng trưng bày. Odoo không có cờ hay nhãn nào khác phân biệt được hàng này với hàng bán.
+// Hàng không bán: Odoo không có cờ hay nhãn nào phân biệt được với hàng bán, nên phải kê ở đây.
+// Nhóm gốc chỉ chứa hàng trưng bày.
 const DISPLAY_ONLY_ROOT_CATEGORIES = new Set(['VB']);
+// Phôi, khung, chân bàn, vỏ sofa: chỉ bán khi đã ráp thành phẩm.
+const PART_CATEGORIES = new Set(['ORD / NVL / RESSUB']);
+// Khung ghế có bán lẻ dù nằm trong nhóm phôi.
+const SOLD_PART_IDS: ReadonlySet<number> = new Set([167868]);
+// Món lẻ nằm chung nhóm với hàng bán: nệm và khung giường trưng bày, đồ dùng showroom, hàng mẫu.
+const DISPLAY_ONLY_PRODUCT_IDS: ReadonlySet<number> = new Set([
+  191345, 191358, 191369, 191394, 192962, 192963, 192964, 168432, 168677,
+]);
 
 const HIDDEN_CATEGORIES = new Set(['BON', 'REM', 'PHUKIEN']);
 const BONAP_VISIBLE_CATEGORIES = new Set([
@@ -118,9 +127,11 @@ export function shouldHideProduct(productName: string, rawWarehouseName: string)
   return false;
 }
 
-export function isDisplayOnlyCategory(rawCategoryName: string): boolean {
-  const root = normalizeCategoryName(rawCategoryName).split(' / ')[0] ?? '';
-  return DISPLAY_ONLY_ROOT_CATEGORIES.has(root);
+export function isDisplayOnly(productId: number, rawCategoryName: string): boolean {
+  if (DISPLAY_ONLY_PRODUCT_IDS.has(productId)) return true;
+  const category = normalizeCategoryName(rawCategoryName);
+  if (PART_CATEGORIES.has(category)) return !SOLD_PART_IDS.has(productId);
+  return DISPLAY_ONLY_ROOT_CATEGORIES.has(category.split(' / ')[0] ?? '');
 }
 
 export function shouldHideCategory(rawCategoryName: string, rawWarehouseName: string): boolean {

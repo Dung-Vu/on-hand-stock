@@ -4,7 +4,7 @@ import {
   computeStockStatus,
   formatCategoryName,
   formatWarehouseName,
-  isDisplayOnlyCategory,
+  isDisplayOnly,
   matchCompanies,
   resolveRawWarehouseName,
   shouldHideCategory,
@@ -161,7 +161,7 @@ export function buildCatalog(input: RawCatalogInput): BuildCatalogResult {
     const lots = Array.from(product.lots).sort();
     const status = computeStockStatus(onHand, available, incomingQty, product.unit);
 
-    const target = isDisplayOnlyCategory(product.rawCategory) ? displayOnlyItems : items;
+    const target = isDisplayOnly(product.productId, product.rawCategory) ? displayOnlyItems : items;
 
     for (const company of companies) {
       target.push({
