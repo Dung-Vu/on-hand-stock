@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import type { ApiError } from '../../../shared/catalog.ts';
 import {
@@ -57,11 +57,15 @@ export function createStocktakeRouter(deps: {
   stocktakeService: StocktakeService;
   authMiddleware: AuthMiddleware;
   ensureMigrated: () => Promise<void>;
+  userRateLimiter?: RequestHandler;
 }): Router {
   const router = Router();
   const { authenticate, requireAdmin } = deps.authMiddleware;
 
   router.use(authenticate);
+  if (deps.userRateLimiter) {
+    router.use(deps.userRateLimiter);
+  }
 
   router.get('/sheets', async (_req, res, next) => {
     try {

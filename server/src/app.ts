@@ -2,7 +2,7 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import type { ApiError } from '../../shared/catalog.ts';
-import type { AuthMiddleware } from './auth/middleware.ts';
+import type { AuthMiddleware, AuthenticatedRequest } from './auth/middleware.ts';
 import { createAuthRouter } from './auth/routes.ts';
 import type { AuthService } from './auth/service.ts';
 import { createCatalogRouter } from './catalog/routes.ts';
@@ -24,13 +24,16 @@ export interface AppDeps {
   ensureMigrated: () => Promise<void>;
   enableRequestLog?: boolean;
   apiRateLimitMax?: number;
+  userRateLimitMax?: number;
 }
+
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
 export function createApp(deps: AppDeps): Express {
   const app = express();
 
-  // Tin tưởng 1 lớp proxy ngược (nginx/Cloudflare) để express-rate-limit đọc đúng IP thật
-  app.set('trust proxy', 1);
+  // Prod đi qua 2 lớp proxy (cloudflared -> nginx -> backend) nên phải tin 2 hop để đọc đúng IP gốc
+  app.set('trust proxy', 2);
 
   app.use(
     helmet({
@@ -49,13 +52,13 @@ export function createApp(deps: AppDeps): Express {
     });
   }
 
-  // Đặt health trước rate limit để probe của Docker/nginx không bao giờ bị chặn
+  // Đặt health trước mọi rate limit để probe của Docker/nginx không bao giờ bị chặn
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
 
-  const apiLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
+  const publicLimiter = rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
     max: deps.apiRateLimitMax ?? 300,
     standardHeaders: true,
     legacyHeaders: false,
@@ -66,19 +69,35 @@ export function createApp(deps: AppDeps): Express {
       },
     } satisfies ApiError,
   });
-  app.use('/api', apiLimiter);
+
+  // Route đã đăng nhập tính hạn mức riêng theo user id để nhân viên kiểm kho không chạm trần công khai
+  const userLimiter = rateLimit({
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    max: deps.userRateLimitMax ?? 3000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: req => `user:${(req as AuthenticatedRequest).authUser!.id}`,
+    message: {
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Tài khoản gửi quá nhiều yêu cầu, vui lòng thử lại sau 15 phút.',
+      },
+    } satisfies ApiError,
+  });
 
   app.use(express.json({ limit: '1mb' }));
 
-  app.use('/api/catalog', createCatalogRouter(deps.catalogService));
-  app.use('/api/arte', createArteRouter(deps.arteService));
-  app.use('/api/gimmersta', createGimmerstaRouter(deps.gimmerstaService));
+  app.use('/api/catalog', publicLimiter, createCatalogRouter(deps.catalogService));
+  app.use('/api/arte', publicLimiter, createArteRouter(deps.arteService));
+  app.use('/api/gimmersta', publicLimiter, createGimmerstaRouter(deps.gimmerstaService));
   app.use(
     '/api/auth',
     createAuthRouter({
       authService: deps.authService,
       authMiddleware: deps.authMiddleware,
       ensureMigrated: deps.ensureMigrated,
+      publicRateLimiter: publicLimiter,
+      userRateLimiter: userLimiter,
     })
   );
   app.use(
@@ -87,6 +106,7 @@ export function createApp(deps: AppDeps): Express {
       stocktakeService: deps.stocktakeService,
       authMiddleware: deps.authMiddleware,
       ensureMigrated: deps.ensureMigrated,
+      userRateLimiter: userLimiter,
     })
   );
 

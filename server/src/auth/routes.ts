@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import type { ApiError } from '../../../shared/catalog.ts';
 import { isDbUnavailableError } from '../db/pool.ts';
@@ -10,7 +10,8 @@ import {
 import { AuthError, type AuthService } from './service.ts';
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const MAX_LOGIN_FAILURES = 10;
+const MAX_FAILURES_PER_IP_USER = 10;
+const MAX_FAILURES_PER_USER = 30;
 
 const loginSchema = z.object({
   username: z.string().trim().min(1),
@@ -39,11 +40,13 @@ interface FailureBucket {
   resetAt: number;
 }
 
-class LoginFailureLimiter {
+class FailureWindowTracker {
   private readonly buckets = new Map<string, FailureBucket>();
+  private readonly maxFailures: number;
   private readonly now: () => number;
 
-  constructor(now: () => number = () => Date.now()) {
+  constructor(maxFailures: number, now: () => number = () => Date.now()) {
+    this.maxFailures = maxFailures;
     this.now = now;
   }
 
@@ -54,7 +57,7 @@ class LoginFailureLimiter {
       this.buckets.delete(key);
       return false;
     }
-    return bucket.count >= MAX_LOGIN_FAILURES;
+    return bucket.count >= this.maxFailures;
   }
 
   recordFailure(key: string): void {
@@ -95,17 +98,25 @@ function handleAuthRouteError(res: Response, error: unknown): boolean {
   return false;
 }
 
+const noopMiddleware: RequestHandler = (_req, _res, next) => next();
+
 export function createAuthRouter(deps: {
   authService: AuthService;
   authMiddleware: AuthMiddleware;
   ensureMigrated: () => Promise<void>;
+  publicRateLimiter?: RequestHandler;
+  userRateLimiter?: RequestHandler;
   now?: () => number;
 }): Router {
   const router = Router();
-  const failureLimiter = new LoginFailureLimiter(deps.now);
+  const ipUserLimiter = new FailureWindowTracker(MAX_FAILURES_PER_IP_USER, deps.now);
+  // Chặn brute-force khi kẻ tấn công đổi IP liên tục vào cùng một tên đăng nhập
+  const userOnlyLimiter = new FailureWindowTracker(MAX_FAILURES_PER_USER, deps.now);
   const { authenticate, requireAdmin } = deps.authMiddleware;
+  const publicGuard = deps.publicRateLimiter ?? noopMiddleware;
+  const userGuard = deps.userRateLimiter ?? noopMiddleware;
 
-  router.post('/login', async (req, res, next) => {
+  router.post('/login', publicGuard, async (req, res, next) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
       sendApiError(res, 400, 'INVALID_INPUT', 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
@@ -113,13 +124,14 @@ export function createAuthRouter(deps: {
     }
 
     const { username, password } = parsed.data;
-    const attemptKey = `${req.ip ?? 'unknown'}|${username.toLowerCase()}`;
-    if (failureLimiter.isBlocked(attemptKey)) {
+    const normalizedName = username.toLowerCase();
+    const ipUserKey = `${req.ip ?? 'unknown'}|${normalizedName}`;
+    if (ipUserLimiter.isBlocked(ipUserKey) || userOnlyLimiter.isBlocked(normalizedName)) {
       sendApiError(
         res,
         429,
         'RATE_LIMITED',
-        'Bạn đã nhập sai quá 10 lần, vui lòng thử lại sau 15 phút.'
+        'Bạn đã nhập sai quá nhiều lần, vui lòng thử lại sau 15 phút.'
       );
       return;
     }
@@ -130,21 +142,23 @@ export function createAuthRouter(deps: {
         ipAddress: req.ip,
         userAgent: req.get('user-agent'),
       });
-      failureLimiter.reset(attemptKey);
+      ipUserLimiter.reset(ipUserKey);
+      userOnlyLimiter.reset(normalizedName);
       res.json(response);
     } catch (error) {
       if (error instanceof AuthError && error.status === 401) {
-        failureLimiter.recordFailure(attemptKey);
+        ipUserLimiter.recordFailure(ipUserKey);
+        userOnlyLimiter.recordFailure(normalizedName);
       }
       if (!handleAuthRouteError(res, error)) next(error);
     }
   });
 
-  router.get('/me', authenticate, (req, res) => {
+  router.get('/me', authenticate, userGuard, (req, res) => {
     res.json((req as AuthenticatedRequest).authUser);
   });
 
-  router.get('/users', authenticate, requireAdmin, async (_req, res, next) => {
+  router.get('/users', authenticate, userGuard, requireAdmin, async (_req, res, next) => {
     try {
       await deps.ensureMigrated();
       res.json(await deps.authService.listUsers());
@@ -153,7 +167,7 @@ export function createAuthRouter(deps: {
     }
   });
 
-  router.post('/users', authenticate, requireAdmin, async (req, res, next) => {
+  router.post('/users', authenticate, userGuard, requireAdmin, async (req, res, next) => {
     const parsed = createUserSchema.safeParse(req.body);
     if (!parsed.success) {
       sendApiError(
@@ -178,7 +192,7 @@ export function createAuthRouter(deps: {
     }
   });
 
-  router.patch('/users/:id', authenticate, requireAdmin, async (req, res, next) => {
+  router.patch('/users/:id', authenticate, userGuard, requireAdmin, async (req, res, next) => {
     const targetId = Number(req.params.id);
     if (!Number.isInteger(targetId) || targetId <= 0) {
       sendApiError(res, 400, 'INVALID_INPUT', 'Mã tài khoản không hợp lệ.');
