@@ -41,12 +41,9 @@ export function UserMenu({ user, activeAccounts, onOpenAccounts, onLogout }: Use
         onClick={() => setOpen((prev) => !prev)}
       >
         <span className={styles.name}>{user.username}</span>
-        <span className={styles.initial} aria-hidden="true">
-          {user.username.slice(0, 1).toUpperCase()}
+        <span className={styles.caret} aria-hidden="true">
+          ▾
         </span>
-        <svg className={styles.caret} viewBox="0 0 10 6" aria-hidden="true">
-          <path d="m1 1 4 4 4-4" />
-        </svg>
       </button>
 
       {open ? (

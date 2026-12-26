@@ -1,14 +1,12 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { WarehouseOption } from '../catalog/select';
 import styles from './WarehouseTabs.module.css';
 
-const LOADING_TAB_COUNT = 4;
-
 export interface WarehouseTabsProps {
-  /** null khi số liệu chưa về: giữ chỗ các ngăn, không ghi số 0. */
-  warehouses: readonly WarehouseOption[] | null;
+  warehouses: readonly WarehouseOption[];
   companyTotal: number;
   activeWarehouse: string;
+  isTet: boolean;
   onSelect: (warehouse: string) => void;
 }
 
@@ -16,40 +14,74 @@ export function WarehouseTabs({
   warehouses,
   companyTotal,
   activeWarehouse,
+  isTet,
   onSelect,
 }: WarehouseTabsProps) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const loading = warehouses === null;
-  const named = warehouses ?? (activeWarehouse ? [{ name: activeWarehouse, count: 0 }] : []);
-  const options = [{ name: '', count: companyTotal }, ...named];
-  const placeholders = loading ? LOADING_TAB_COUNT - options.length : 0;
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const options = [{ name: '', label: 'Tất cả', count: companyTotal }].concat(
+    warehouses.map((w) => ({ name: w.name, label: w.name, count: w.count }))
+  );
 
-  // Điện thoại: hàng kho trượt ngang, kho đang chọn phải nằm trong tầm nhìn.
-  // Tự tính scrollLeft vì scrollIntoView sẽ kéo luôn cả trang khi dải đầu đã cuộn khuất.
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    const tab = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
-    list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
-  }, [activeWarehouse, warehouses]);
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((item) => item.name === activeWarehouse)
+  );
+
+  // Tự cuộn tab kho đang chọn vào tầm nhìn khi mở link trực tiếp hoặc đổi kho.
+  useEffect(() => {
+    const node = tabRefs.current[activeIndex];
+    if (!node || typeof node.scrollIntoView !== 'function') return;
+    const reduce =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    node.scrollIntoView({
+      behavior: reduce ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    });
+  }, [activeIndex, activeWarehouse]);
+
+  const tabClass = `${styles.tab} ${isTet ? styles.tabTet : styles.tabRegular}`;
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (event.key === 'ArrowRight') nextIdx = (idx + 1) % options.length;
+    else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + options.length) % options.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = options.length - 1;
+    if (nextIdx === null) return;
+
+    event.preventDefault();
+    const target = options[nextIdx];
+    if (target) {
+      onSelect(target.name);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  };
 
   return (
-    <div ref={listRef} className={styles.tabs} role="group" aria-label="Kho hàng">
-      {options.map(({ name, count }) => (
-        <button
-          key={name}
-          type="button"
-          aria-pressed={name === activeWarehouse}
-          data-focus-key={`kho:${name}`}
-          onClick={() => onSelect(name)}
-        >
-          <b>{name || 'Tất cả'}</b>
-          <span>{loading ? '\u00a0' : count}</span>
-        </button>
-      ))}
-      {Array.from({ length: placeholders }, (_, index) => (
-        <i key={index} aria-hidden="true" />
-      ))}
+    <div className={styles.tabs} role="tablist" aria-label="Kho hàng">
+      {options.map((opt, idx) => {
+        const selected = opt.name === activeWarehouse;
+        return (
+          <button
+            key={opt.name || '__all__'}
+            ref={(el) => {
+              tabRefs.current[idx] = el;
+            }}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            className={tabClass}
+            onClick={() => onSelect(opt.name)}
+            onKeyDown={(event) => handleKeyDown(event, idx)}
+          >
+            <span>{opt.label}</span>
+            <span className={styles.count}>{opt.count}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

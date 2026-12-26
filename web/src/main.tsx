@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './theme/tokens.css';
+import './theme/tet/tet.css';
 import './export/print.css';
 import { App } from './App';
 

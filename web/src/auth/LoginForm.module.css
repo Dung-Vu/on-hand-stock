@@ -6,7 +6,7 @@
 .card {
   width: min(400px, 100%);
   margin: 40px auto;
-  background: var(--mat);
+  background: var(--giay);
   border: 1px solid var(--vien);
   border-radius: 16px;
   padding: 28px;

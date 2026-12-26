@@ -1,120 +1,98 @@
-/* Chỉ nạp subset latin và vietnamese để không kéo thêm file ký tự thừa. */
+@import '@fontsource/be-vietnam-pro/latin-400.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-400.css';
+@import '@fontsource/be-vietnam-pro/latin-500.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-500.css';
+@import '@fontsource/be-vietnam-pro/latin-600.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-600.css';
+@import '@fontsource/be-vietnam-pro/latin-700.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-700.css';
+
+/* Chỉ nạp subset latin và vietnamese của Phudu để không kéo thêm file ký tự thừa. */
 @font-face {
-  font-family: 'Hanken Grotesk';
+  font-family: 'Phudu';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2');
-  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308, U+329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-weight: 300 900;
+  src: url('@fontsource-variable/phudu/files/phudu-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+20-7E, U+A0-AC, U+AE-B4, U+B6-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;
 }
 
 @font-face {
-  font-family: 'Hanken Grotesk';
+  font-family: 'Phudu';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-vietnamese-wght-normal.woff2') format('woff2');
-  unicode-range: U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+308-309, U+323, U+329, U+1EA0-1EF9, U+20AB;
+  font-weight: 300 900;
+  src: url('@fontsource-variable/phudu/files/phudu-vietnamese-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+20, U+A0, U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+308-309, U+323, U+1EA0-1EF9, U+20AB;
 }
 
-@font-face {
-  font-family: 'Piazzolla';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/piazzolla/files/piazzolla-latin-opsz-normal.woff2') format('woff2');
-  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308, U+329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Piazzolla';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/piazzolla/files/piazzolla-vietnamese-opsz-normal.woff2') format('woff2');
-  unicode-range: U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+308-309, U+323, U+329, U+1EA0-1EF9, U+20AB;
-}
-
-/* Đặt ở body chứ không ở :root: các biến ghép từ biến khác (--gon, bí danh) phải tính theo màu công ty. */
-body {
-  --son: #96180F;
-  --go: #5E0E08;
-  --nga: #F6ECDA;
-  --vang: #EBC06A;
-  --giay: #FBE3DD;
-  --nen: #F8ECE7;
-  --mat: #FFFDFB;
-  --muc: #241512;
-  --phu: #6B5A54;
-  --ke: #EBDDD7;
-  --dam: #7A130B;
-
-  --low: #8A4B00;
-  --held: #6A3A78;
-  --incoming: #1F5A7D;
-  --out: #6B5A54;
-
-  /* Gờ ngăn khay: 4px đậm áp vào lòng ngăn, 1px chỉ vàng bên ngoài. */
-  --gon: 0 0 0 4px var(--go), 0 0 0 5px var(--vang);
-
-  --khung: 1600px;
-  --le: 32px;
-  --cot-nhom: 248px;
-  --khe: 32px;
-  --dau: 168px;
-
-  --display: 'Piazzolla', Georgia, serif;
-  --body: 'Hanken Grotesk', system-ui, sans-serif;
-
+:root {
+  --son: #A9161D;
+  --la-dong: #1C4937;
+  --mai: #F7BC1C;
+  --dao: #F5A9B6;
+  --muc: #1D1916;
+  --nep: #F5F6F0;
+  --giay: #FFFFFF;
+  --vien: #DFE1D6;
+  --dong-ke: #ECEEE5;
+  --phu: #5E625A;
+  --con: #1F6B46;
+  --sap: #9A5B00;
+  --giu: #6A4A8C;
+  --ve: #1D5F8A;
+  /* Đậm hơn mẫu gốc một chút để giữ tương phản chữ >= 4.5:1 trên nền trắng. */
+  --het: #686B63;
+  --lech: #A33A00;
   --loi: #A9161D;
   --loi-nen: #FDF2F2;
   --loi-vien: #E8B8B8;
-  --focus-ring: var(--son);
+  --canh-bao-nen: #FFF8E6;
+  --canh-bao-vien: #E5C878;
 
-  /* Tên cũ mà kiểm kho, tài khoản, đăng nhập, ARTE, Sandberg còn dùng. */
+  /* Phudu chỉ dùng cho chữ/số >= 19px ở tên app, lịch và số khả dụng lớn. */
+  --display: 'Phudu', system-ui, sans-serif;
+  --body: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+body[data-company='bonario'] {
   --band: var(--son);
-  --accent: var(--vang);
-  --nep: var(--nen);
-  --dong-ke: var(--ke);
-  --vien: color-mix(in srgb, var(--phu) 32%, var(--mat));
-  --con: #1F6B46;
-  --sap: var(--low);
-  --lech: #A33A00;
+  --band-deep: #8A0F16;
+  --accent: var(--mai);
+  --petal: #F7BC1C;
+  --petal-line: #7A3A00;
+  --eye: #B5400F;
+  --wood: #3B100E;
+  --leaf: #8DB255;
+  --sepal: #5B8A3A;
+  --focus-ring: var(--band);
 }
 
 body[data-company='ordinaire'] {
-  --son: #2E5E1F;
-  --go: #1A3A10;
-  --giay: #DFE9D3;
-  --nen: #EEF3E9;
-  --mat: #FDFEFB;
-  --muc: #18210F;
-  --phu: #55604C;
-  --ke: #DDE5D6;
-  --dam: #234A17;
+  --band: var(--la-dong);
+  --band-deep: #123427;
+  --accent: var(--dao);
+  --petal: #F5A9B6;
+  --petal-line: #7C1B34;
+  --eye: #C0304F;
+  --wood: #0C1F17;
+  --leaf: #7FB069;
+  --sepal: #7C1B34;
+  --focus-ring: var(--band);
 }
 
-@media (max-width: 1663px) {
-  body {
-    --khung: 1296px;
-    --cot-nhom: 208px;
-    --khe: 24px;
-    --dau: 152px;
-  }
+body[data-season='thuong'][data-company='bonario'] {
+  --band: #26231F;
+  --band-deep: #181613;
+  --accent: #E0B23C;
+  --focus-ring: var(--band);
 }
 
-@media (max-width: 1359px) {
-  body {
-    --khung: 100%;
-    --le: 24px;
-  }
-}
-
-@media (max-width: 759px) {
-  body {
-    --le: 12px;
-    --dau: 148px;
-  }
+body[data-season='thuong'][data-company='ordinaire'] {
+  --band: #1C4937;
+  --band-deep: #123427;
+  --accent: #F5A9B6;
+  --focus-ring: var(--band);
 }
 
 *,
@@ -125,16 +103,13 @@ body[data-company='ordinaire'] {
 
 html {
   overflow-x: clip;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: var(--nen);
+  background: var(--nep);
   color: var(--muc);
-  font: 400 15px/1.4 var(--body);
-  font-variant-numeric: tabular-nums lining-nums;
+  font: 400 15px/1.45 var(--body);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -153,16 +128,13 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 1px;
+  outline: 3px solid var(--focus-ring, var(--band));
+  outline-offset: 2px;
 }
 
-main:focus {
-  outline: 0;
-}
-
-/* Lề trong của các màn ngoài tồn kho, nằm trên mặt giấy của khay. */
 .wrap {
+  max-width: 1320px;
+  margin: 0 auto;
   padding: 0 28px;
 }
 
@@ -183,9 +155,10 @@ main:focus {
   left: -9999px;
   top: 8px;
   z-index: 100;
-  background: var(--mat);
+  background: var(--giay);
   color: var(--muc);
   padding: 10px 16px;
+  border-radius: 8px;
   font-weight: 600;
   text-decoration: none;
 }

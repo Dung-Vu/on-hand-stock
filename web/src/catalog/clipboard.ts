@@ -1,19 +1,17 @@
 import type { StockItem } from '@shared/catalog';
 import { formatDateVN } from '../theme/tet/season';
-import { unitLabel } from './item-text';
 import { formatNumber, heldQty } from './select';
 
 export function buildItemSummary(item: StockItem): string {
   const held = heldQty(item);
-  const unit = unitLabel(item.unit);
   const lines = [
     item.name,
     `Kho: ${item.warehouse}`,
-    `Khả dụng: ${formatNumber(item.available)} ${unit} (Tồn: ${formatNumber(item.onHand)}${held > 0 ? `, Đang giữ: ${formatNumber(held)}` : ''})`,
+    `Khả dụng: ${formatNumber(item.available)} ${item.unit} (Tồn: ${formatNumber(item.onHand)}${held > 0 ? `, Đang giữ: ${formatNumber(held)}` : ''})`,
   ];
   if (item.incoming && item.incoming.qty > 0) {
     const datePart = item.incoming.date ? ` (ngày về ${formatDateVN(item.incoming.date)})` : '';
-    lines.push(`Đang về: ${formatNumber(item.incoming.qty)} ${unit}${datePart}`);
+    lines.push(`Đang về: ${formatNumber(item.incoming.qty)} ${item.unit}${datePart}`);
   }
   if (item.lots.length > 0) {
     lines.push(`Số lô (${item.lots.length}): ${item.lots.join(', ')}`);

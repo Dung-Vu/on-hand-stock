@@ -284,7 +284,7 @@
 }
 
 .sheet {
-  background: var(--mat);
+  background: var(--giay);
   border: 1px solid var(--vien);
   border-radius: 12px;
   overflow: hidden;

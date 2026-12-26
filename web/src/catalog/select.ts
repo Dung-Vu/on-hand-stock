@@ -1,7 +1,4 @@
 import type { CompanyKey, StockItem, StockStatus } from '@shared/catalog';
-import { formatCategoryLabel } from './category-labels';
-
-export { formatCategoryLabel };
 
 export const STATUS_ORDER: readonly StockStatus[] = ['in', 'low', 'held', 'incoming', 'out'];
 
@@ -48,7 +45,9 @@ export interface StockGroup {
 export interface VisibleColumns {
   warehouse: boolean;
   lot: boolean;
+  held: boolean;
   incoming: boolean;
+  discontinued: boolean;
 }
 
 export interface CatalogSelection {
@@ -98,6 +97,10 @@ export function matchesSearch(item: StockItem, tokens: readonly string[]): boole
   return tokens.every((token) => haystack.includes(token));
 }
 
+export function formatCategoryLabel(category: string): string {
+  return category === 'Vải Incoming' ? 'Vải đang về' : category;
+}
+
 export function formatNumber(value: number): string {
   return numberFormatter.format(value);
 }
@@ -118,36 +121,8 @@ function compareWarehouses(a: string, b: string): number {
   return fabricOrder || a.localeCompare(b, 'vi');
 }
 
-function compareStock(a: StockItem, b: StockItem): number {
-  return (
-    b.available - a.available ||
-    b.onHand - a.onHand ||
-    a.name.localeCompare(b.name, 'vi') ||
-    compareWarehouses(a.warehouse, b.warehouse)
-  );
-}
-
-// Ngày dạng ISO nên so chuỗi là đủ; chưa rõ ngày thì đẩy xuống cuối.
-function compareArrival(a: StockItem, b: StockItem): number {
-  const left = a.incoming?.date || '9999';
-  const right = b.incoming?.date || '9999';
-  return left.localeCompare(right) || compareStock(a, b);
-}
-
-// Các kho của cùng một món phải nằm liền nhau; thứ tự giữa các món lấy theo dòng đứng đầu của món.
-function sortByProduct(
-  items: readonly StockItem[],
-  compare: (a: StockItem, b: StockItem) => number
-): StockItem[] {
-  const products = new Map<number, [StockItem, ...StockItem[]]>();
-  for (const item of items) {
-    const rows = products.get(item.productId);
-    if (rows) rows.push(item);
-    else products.set(item.productId, [item]);
-  }
-  const sorted = [...products.values()];
-  for (const rows of sorted) rows.sort(compare);
-  return sorted.sort((a, b) => compare(a[0], b[0])).flat();
+function compareItems(a: StockItem, b: StockItem): number {
+  return b.onHand - a.onHand || a.name.localeCompare(b.name, 'vi');
 }
 
 export function selectCatalog(
@@ -196,8 +171,7 @@ export function selectCatalog(
   }
   const statusCounts: StatusOption[] = STATUS_ORDER.flatMap((status) => {
     const count = statusMap.get(status) ?? 0;
-    // "Còn hàng" luôn hiện để thanh lọc không nhảy chỗ khi về 0.
-    return count > 0 || status === 'in' ? [{ status, label: STATUS_LABELS[status], count }] : [];
+    return count > 0 ? [{ status, label: STATUS_LABELS[status], count }] : [];
   });
 
   // Đếm hàng ngưng sản xuất theo kho, tìm kiếm, nhóm và tình trạng hiện tại.
@@ -227,11 +201,25 @@ export function selectCatalog(
     .map(([category, items]) => ({
       category,
       label: formatCategoryLabel(category),
-      items: sortByProduct(items, query.status === 'incoming' ? compareArrival : compareStock),
+      items: items.sort(compareItems),
     }))
     .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
 
-  const visibleItems = groups.flatMap((group) => group.items);
+  const visibleItems: StockItem[] = [];
+  let hasLot = false;
+  let hasHeld = false;
+  let hasIncoming = false;
+  let hasDiscontinued = false;
+
+  for (const group of groups) {
+    for (const item of group.items) {
+      visibleItems.push(item);
+      if (item.lots.length > 0) hasLot = true;
+      if (heldQty(item) > 0) hasHeld = true;
+      if (item.incoming && item.incoming.qty > 0) hasIncoming = true;
+      if (item.discontinued) hasDiscontinued = true;
+    }
+  }
 
   let otherWarehouseMatches = 0;
   if (query.warehouse && visibleItems.length === 0 && tokens.length > 0) {
@@ -258,8 +246,10 @@ export function selectCatalog(
     visibleItems,
     columns: {
       warehouse: query.warehouse === '',
-      lot: query.warehouse === 'Kho Vải',
-      incoming: query.status === 'incoming',
+      lot: hasLot,
+      held: hasHeld,
+      incoming: hasIncoming,
+      discontinued: hasDiscontinued,
     },
     otherWarehouseMatches,
   };
