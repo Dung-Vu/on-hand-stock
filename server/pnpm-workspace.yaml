@@ -1,7 +1,0 @@
-packages: []
-
-allowBuilds:
-  bcrypt: true
-
-onlyBuiltDependencies:
-  - bcrypt

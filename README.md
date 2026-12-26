@@ -1,81 +1,54 @@
 # Bonario Stock
 
-Web app quản lý tồn kho và kiểm kho cho Bonario.
+App nội bộ tra cứu tồn kho Bonario & Ordinaire đọc từ Odoo, kiểm kho theo phiếu trên PostgreSQL, và tra tồn nhà cung cấp ARTE, Gimmersta.
 
-## Stack
+## Cấu trúc workspace
 
-| Phần     | Công nghệ                    |
-| -------- | ---------------------------- |
-| Web      | Vite, JavaScript             |
-| API      | Express, PostgreSQL, JWT     |
-| Realtime | WebSocket                    |
-| Cache    | Redis tùy chọn               |
+- `shared/` — hợp đồng dữ liệu dùng chung (`shared/catalog.ts`, `shared/stocktake.ts`).
+- `server/` — Express 5 API chạy thẳng TypeScript trên Node 22 (không bước build), Zod env, đệm RAM 5 phút (stale tối đa 30 phút), tự migrate `server/src/db/schema.sql` khi khởi động.
+- `web/` — giao diện frontend (cùng origin qua Vite proxy / nginx).
 
-## Chức năng
+## API chính
 
-- Tra cứu tồn kho theo kho, category và từ khóa.
-- Xem hàng incoming và fabric products.
-- Kiểm kho theo `tháng + kho`.
-- Lưu, lock, unlock và complete phiếu kiểm kho.
-- Quản lý user theo role `admin` và `counter`.
-- Export CSV, Excel và PDF.
+- `GET /api/catalog` — tồn kho 2 công ty (`CatalogResponse`); `?refresh=1` bỏ qua đệm (tối đa 1 lần gọi Odoo mỗi 15 giây toàn hệ thống).
+- `POST /api/auth/login`, `GET /api/auth/me`, `GET|POST /api/auth/users`, `PATCH /api/auth/users/:id` — đăng nhập JWT Bearer và quản lý tài khoản (admin).
+- `GET|POST /api/stocktake/sheets`, `GET|DELETE /api/stocktake/sheets/:id`, `POST /api/stocktake/sheets/:id/refresh`, `PUT /api/stocktake/sheets/:id/lines/:productId`, `POST /api/stocktake/sheets/:id/{lock,unlock}` — kiểm kho theo phiếu.
+- `GET /api/arte/batches`, `POST /api/arte/check`, `GET /api/gimmersta/stock` — tra tồn nhà cung cấp.
+- `GET /api/health` — trả `{"status":"ok"}`.
 
-## Chạy nhanh
+## Chạy dev
+
+Yêu cầu Node 22+ và pnpm 11.5.1.
 
 ```bash
 pnpm install
-cd server && pnpm install && cd ..
 cp server/.env.example server/.env
-cd server && pnpm run db:init && cd ..
+# Điền DATABASE_URL, JWT_SECRET, ODOO_URL, ODOO_DB, ODOO_USER_ID, ODOO_API_KEY vào server/.env
+pnpm dev
 ```
 
-Backend:
+Tạo tài khoản admin đầu tiên:
 
 ```bash
 cd server
-pnpm run dev
+node scripts/create-admin.ts --username <tên> --password <mật-khẩu-từ-8-ký-tự>
 ```
 
-Frontend:
+Kiểm tra chất lượng (test DB chạy trong RAM bằng PGlite, không cần Docker):
 
 ```bash
-pnpm run dev
+pnpm typecheck
+pnpm test
 ```
 
-Docker:
+## Chạy Docker
 
 ```bash
 cp server/.env.example server/.env.production
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
-## Ports
+## Tài liệu thêm
 
-| Dịch vụ         | URL                                |
-| --------------- | ---------------------------------- |
-| Frontend dev    | `http://localhost:5178`            |
-| Backend API     | `http://localhost:4001`            |
-| WebSocket       | `ws://localhost:4001/ws`           |
-| Docker frontend | `http://localhost:8080`            |
-| Health check    | `http://localhost:4001/api/health` |
-
-## Tài liệu
-
-- [Setup auth, database và stocktake](./docs/SETUP.md)
-- [Port guide](./docs/PORTS.md)
+- [Setup môi trường, auth & stocktake](./docs/SETUP.md)
 - [Scripts](./scripts/README.md)
-
-## Trước khi push
-
-```bash
-pnpm run build
-pnpm audit --audit-level high
-cd server
-pnpm audit --audit-level high
-```
-
-## Không commit
-
-- `.env`, `server/.env`, token, password, private key, file backup `.env*.bak*`.
-- `credentials.json` và credentials Cloudflare.
-- `node_modules/`, `dist/`, `.venv/`, log, file tạm, file Excel export `ORDST_*.xlsx`.
