@@ -151,8 +151,8 @@ describe('createCatalogService', () => {
     expect(warm.items.find(i => i.productId === 701)?.company).toBe('ordinaire');
     expect(warm.items.find(i => i.productId === 702)?.company).toBe('bonario');
 
-    // Hết TTL, tra công ty lỗi nhưng mọi món đều đã biết từ lần trước -> giữ nguyên đúng công ty cũ
-    clock += 6 * 60 * 1000;
+    // Hết cửa sổ SWR (>= 15p), tra công ty lỗi nhưng mọi món đều đã biết từ lần trước -> giữ nguyên đúng công ty cũ
+    clock += 16 * 60 * 1000;
     failCompanyLookup = true;
     const reuseKnown = await service.getCatalog();
     expect(reuseKnown.stale).toBe(false);
@@ -160,7 +160,7 @@ describe('createCatalogService', () => {
     expect(reuseKnown.items.find(i => i.productId === 702)?.company).toBe('bonario');
 
     // Xuất hiện món mới 703 chưa từng biết mà tra công ty lỗi -> coi lượt tải lỗi để cache trả bản cũ stale=true
-    clock += 6 * 60 * 1000;
+    clock += 16 * 60 * 1000;
     stockRows = [
       ...stockRows,
       quant(703, 'VB-NEW-ORD-ITEM', [157, 'ORDAP/Stock'], [10, 'VB / SOFA'], 7),
@@ -217,8 +217,8 @@ describe('createCatalogService', () => {
     });
     expect(warnings.some(w => w.includes('không trả về'))).toBe(true);
 
-    // Lượt sau Odoo không trả cả 801 -> 801 vẫn dùng lại bản đồ công ty lần trước (Ordinaire)
-    clock += 6 * 60 * 1000;
+    // Lượt sau (>= 15p) Odoo không trả cả 801 -> 801 vẫn dùng lại bản đồ công ty lần trước (Ordinaire)
+    clock += 16 * 60 * 1000;
     omitId801 = true;
     const second = await service.getCatalog();
     expect(second.items).toHaveLength(1);
