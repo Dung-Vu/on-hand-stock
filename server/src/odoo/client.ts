@@ -61,6 +61,30 @@ function isAbortLike(error: unknown): boolean {
   return error.name === 'AbortError' || error.name === 'TimeoutError';
 }
 
+function createAbortError(): Error {
+  const err = new Error('Request timeout');
+  err.name = 'AbortError';
+  return err;
+}
+
+function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(createAbortError());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(createAbortError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      value => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      err => {
+        signal.removeEventListener('abort', onAbort);
+        reject(err);
+      }
+    );
+  });
+}
+
 export function createOdooClient(config: OdooEnvConfig, deps: OdooClientDeps = {}): OdooClient {
   const fetchFn = deps.fetchFn ?? globalThis.fetch;
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -101,15 +125,50 @@ export function createOdooClient(config: OdooEnvConfig, deps: OdooClientDeps = {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-    let response: Response;
+    // Giữ bộ đếm timeout suốt cả lúc gửi request lẫn đọc body để tránh treo khi stream dừng giữa chừng
     try {
-      response = await fetchFn(config.endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
+      const response = await raceAbort(
+        fetchFn(config.endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        }),
+        controller.signal
+      );
+
+      if (!response.ok) {
+        const bodyText = await raceAbort(response.text(), controller.signal).catch(err => {
+          if (isAbortLike(err)) throw err;
+          return '';
+        });
+        const isRateLimit = response.status === 429 || RATE_LIMIT_PATTERN.test(bodyText);
+        const isServerError = response.status >= 500;
+        throw new OdooError(
+          `Odoo HTTP ${response.status} (${model}): ${bodyText.slice(0, 200)}`,
+          isRateLimit ? 'ODOO_RATE_LIMIT' : 'ODOO_HTTP_ERROR',
+          { status: response.status, retryable: isRateLimit || isServerError }
+        );
+      }
+
+      const body = (await raceAbort(response.json(), controller.signal)) as {
+        result?: T[];
+        error?: { message?: string; data?: { message?: string } };
+      };
+
+      if (body.error) {
+        const message = body.error.data?.message || body.error.message || 'Odoo RPC error';
+        const isRateLimit = RATE_LIMIT_PATTERN.test(message);
+        throw new OdooError(
+          `Odoo RPC lỗi (${model}): ${message}`,
+          isRateLimit ? 'ODOO_RATE_LIMIT' : 'ODOO_RPC_ERROR',
+          { retryable: isRateLimit }
+        );
+      }
+
+      return Array.isArray(body.result) ? body.result : [];
     } catch (error) {
+      if (error instanceof OdooError) throw error;
       if (isAbortLike(error)) {
         throw new OdooError(`Odoo timeout sau ${timeoutMs}ms (${model})`, 'ODOO_TIMEOUT', {
           retryable: true,
@@ -122,34 +181,6 @@ export function createOdooClient(config: OdooEnvConfig, deps: OdooClientDeps = {
     } finally {
       clearTimeout(timer);
     }
-
-    if (!response.ok) {
-      const bodyText = await response.text().catch(() => '');
-      const isRateLimit = response.status === 429 || RATE_LIMIT_PATTERN.test(bodyText);
-      const isServerError = response.status >= 500;
-      throw new OdooError(
-        `Odoo HTTP ${response.status} (${model}): ${bodyText.slice(0, 200)}`,
-        isRateLimit ? 'ODOO_RATE_LIMIT' : 'ODOO_HTTP_ERROR',
-        { status: response.status, retryable: isRateLimit || isServerError }
-      );
-    }
-
-    const body = (await response.json()) as {
-      result?: T[];
-      error?: { message?: string; data?: { message?: string } };
-    };
-
-    if (body.error) {
-      const message = body.error.data?.message || body.error.message || 'Odoo RPC error';
-      const isRateLimit = RATE_LIMIT_PATTERN.test(message);
-      throw new OdooError(
-        `Odoo RPC lỗi (${model}): ${message}`,
-        isRateLimit ? 'ODOO_RATE_LIMIT' : 'ODOO_RPC_ERROR',
-        { retryable: isRateLimit }
-      );
-    }
-
-    return Array.isArray(body.result) ? body.result : [];
   }
 
   return {

@@ -121,4 +121,26 @@ describe('createOdooClient', () => {
     });
     expect(attempts).toBe(2);
   });
+
+  it('áp dụng timeout bao gồm cả giai đoạn đọc response body', async () => {
+    let attempts = 0;
+    const client = createOdooClient(config, {
+      timeoutMs: 30,
+      retryDelayMs: 0,
+      fetchFn: async () => {
+        attempts++;
+        return {
+          ok: true,
+          status: 200,
+          text: () => new Promise<string>(() => {}),
+          json: () => new Promise<unknown>(() => {}),
+        } as unknown as Response;
+      },
+    });
+
+    await expect(client.searchRead('stock.quant', [])).rejects.toMatchObject({
+      code: 'ODOO_TIMEOUT',
+    });
+    expect(attempts).toBe(2);
+  });
 });
