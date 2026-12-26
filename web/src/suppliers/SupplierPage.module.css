@@ -1,0 +1,270 @@
+.page {
+  padding-top: 24px;
+  padding-bottom: 60px;
+}
+
+.column {
+  max-width: 680px;
+}
+
+.card {
+  background: var(--giay);
+  border: 1px solid var(--vien);
+  border-radius: 12px;
+  padding: 24px 26px;
+}
+
+.card + .card {
+  margin-top: 16px;
+}
+
+.heading {
+  margin: 0;
+  font: 700 20px/1.3 var(--body);
+}
+
+.lead {
+  margin: 8px 0 0;
+  color: var(--phu);
+  font-size: 14.5px;
+}
+
+.form {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muc);
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+.input,
+.select {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--vien);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--muc);
+  font-size: 16px;
+}
+
+.input::placeholder {
+  color: #6C7068;
+}
+
+.input:disabled,
+.select:disabled {
+  background: var(--nep);
+  opacity: 0.75;
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.primaryBtn {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+  background: var(--band);
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.alert {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--loi-nen);
+  border: 1px solid var(--loi-vien);
+  color: var(--loi);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.divider {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--dong-ke);
+}
+
+.resultTitle {
+  margin: 0;
+  font: 700 18px/1.35 var(--body);
+  overflow-wrap: anywhere;
+}
+
+.metaText {
+  margin: 6px 0 0;
+  color: var(--phu);
+  font-size: 14px;
+}
+
+.image {
+  display: block;
+  margin-top: 14px;
+  width: min(240px, 100%);
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--vien);
+}
+
+.subHeading {
+  margin: 18px 0 8px;
+  font: 700 14px/1.3 var(--body);
+}
+
+.lots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lotTag {
+  font-size: 13px;
+  padding: 4px 9px;
+  border: 1px dashed #b9bcae;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusBox {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--vien);
+  background: var(--nep);
+}
+
+.statusOk {
+  border-color: color-mix(in srgb, var(--con) 45%, #ffffff);
+  background: #F2F8F4;
+}
+
+.statusBad {
+  border-color: var(--loi-vien);
+  background: var(--loi-nen);
+}
+
+.statusHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.statusOk .statusLabel {
+  color: var(--con);
+}
+
+.statusBad .statusLabel {
+  color: var(--loi);
+}
+
+.statusTime {
+  font-size: 13px;
+  color: var(--phu);
+  font-variant-numeric: tabular-nums;
+}
+
+.statusCopy {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+}
+
+.statusMeta {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 14px;
+  color: var(--phu);
+}
+
+.dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  font-size: 14.5px;
+}
+
+.dl dt {
+  color: var(--phu);
+}
+
+.dl dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.externalLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--vien);
+  background: #ffffff;
+  color: var(--muc);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.externalLink:hover {
+  border-color: var(--band);
+}
+
+@media (max-width: 820px) {
+  .page {
+    padding-top: 14px;
+    padding-bottom: 36px;
+  }
+
+  .card {
+    margin: 0 -16px;
+    border-radius: 0;
+    border-width: 1px 0;
+    padding: 18px 16px;
+  }
+
+  .row {
+    flex-direction: column;
+  }
+
+  .gridTwo {
+    grid-template-columns: 1fr;
+  }
+}
